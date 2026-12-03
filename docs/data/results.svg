@@ -2,31 +2,43 @@
 <title id="title">正文的训练权重与三组配置对照</title>
 <desc id="desc">修复前，12 个监督词元，正文占 25.0%。 修复后，8 个监督词元，正文占 37.5%。 等价地拆分小批次，64 条中 0 条有变化，0 个词元监督状态改变，0 个词元仅权重改变。 把助手角色头纳入监督，64 条中 57 条有变化，296 个词元监督状态改变，6444 个词元仅权重改变。 让各小批次损失等权，64 条中 57 条有变化，0 个词元监督状态改变，6444 个词元仅权重改变。</desc>
 <style>
-text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#272723}
+text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#edf5ff}
 .heading {font-size:27px;font-weight:700}
-.caption,.column {font-size:15px;fill:#57564f}
+.caption,.column {font-size:15px;fill:#b6c7de}
 .row {font-size:18px}
-.value,.count {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-weight:600}
-.value {font-size:30px;fill:#15584d}
+.value,.count,.scale {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-weight:600}
+.value {font-size:30px}
 .count {font-size:19px}
-.source {font-size:15px;fill:#494940}
-.key {fill:#15584d}
-.added {fill:#a33c25}
+.source,.scale {font-size:15px;fill:#b6c7de}
+.reference {fill:#90a5c7}
+.key {fill:#4af2e3}
+.added {fill:#ff795c}
+.track {fill:#283955}
 </style>
-<rect width="820" height="520" fill="#f8f5ed"/>
-<path d="M32 15H788 M32 226H788" fill="none" stroke="#343630" stroke-width="1.5"/>
+<rect width="820" height="520" fill="#070c19"/>
+<rect x="16" y="226" width="788" height="289" fill="#101b31" stroke="#283955"/>
+<path d="M32 15H788" stroke="#283955" stroke-width="1.5"/>
+<path d="M32 15h72" stroke="#4af2e3" stroke-width="2"/>
 <text x="32" y="56" class="heading" text-anchor="start">正文占了多少损失权重？</text>
 <text x="788" y="54" class="source" text-anchor="end">Qwen3-0.6B</text>
 <text x="32" y="91" class="caption" text-anchor="start">同一句回复 “Hello world!”，对照上游渲染器修复前后的监督标签。</text>
+<path d="M264.0 117V192" stroke="#283955" stroke-dasharray="2 4"/>
+<text x="264.0" y="212" class="scale" text-anchor="start">0%</text>
+<path d="M352.5 117V192" stroke="#283955" stroke-dasharray="2 4"/>
+<path d="M441.0 117V192" stroke="#283955" stroke-dasharray="2 4"/>
+<text x="441.0" y="212" class="scale" text-anchor="middle">50%</text>
+<path d="M529.5 117V192" stroke="#283955" stroke-dasharray="2 4"/>
+<path d="M618.0 117V192" stroke="#283955" stroke-dasharray="2 4"/>
+<text x="618.0" y="212" class="scale" text-anchor="end">100%</text>
 <text x="32" y="141" class="row" text-anchor="start">修复前</text>
-<text x="242" y="142" class="value" text-anchor="end">25.0%</text>
+<text x="242" y="142" class="value reference" text-anchor="end">25.0%</text>
 <text x="788" y="141" class="row" text-anchor="end">12 个监督词元</text>
-<rect x="264" y="128" width="354" height="10" fill="#deddd1"/>
-<rect x="264" y="128" width="88.500" height="10" class="key"/>
+<rect x="264" y="128" width="354" height="10" class="track"/>
+<rect x="264" y="128" width="88.500" height="10" class="reference"/>
 <text x="32" y="189" class="row" text-anchor="start">修复后</text>
-<text x="242" y="190" class="value" text-anchor="end">37.5%</text>
+<text x="242" y="190" class="value key" text-anchor="end">37.5%</text>
 <text x="788" y="189" class="row" text-anchor="end">8 个监督词元</text>
-<rect x="264" y="176" width="354" height="10" fill="#deddd1"/>
+<rect x="264" y="176" width="354" height="10" class="track"/>
 <rect x="264" y="176" width="132.750" height="10" class="key"/>
 <text x="32" y="269" class="heading" text-anchor="start">哪些配置改动会改变监督？</text>
 <text x="788" y="268" class="source" text-anchor="end">SmolLM2-135M-Instruct</text>
@@ -35,27 +47,27 @@ text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#272723
 <text x="455" y="342" class="column" text-anchor="end">改变的对话</text>
 <text x="614" y="342" class="column" text-anchor="end">监督状态改变</text>
 <text x="788" y="342" class="column" text-anchor="end">仅权重改变</text>
-<path d="M32 354H788" stroke="#98978c"/>
+<path d="M32 354H788" stroke="#475b7b"/>
 <text x="32" y="382" class="row" text-anchor="start">等价地拆分小批次</text>
-<rect x="280" y="372" width="92" height="6" fill="#deddd1"/>
-<rect x="280" y="372" width="0.000" height="6" fill="#42483e"/>
+<rect x="280" y="372" width="92" height="6" class="track"/>
+<rect x="280" y="372" width="0.000" height="6" class="reference"/>
 <text x="455" y="382" class="count" text-anchor="end">0/64</text>
 <text x="614" y="382" class="count" text-anchor="end">0</text>
 <text x="788" y="382" class="count" text-anchor="end">0</text>
-<path d="M32 394H788" stroke="#d0cec2"/>
+<path d="M32 394H788" stroke="#283955"/>
 <text x="32" y="424" class="row" text-anchor="start">把助手角色头纳入监督</text>
-<rect x="280" y="414" width="92" height="6" fill="#deddd1"/>
-<rect x="280" y="414" width="81.938" height="6" fill="#42483e"/>
+<rect x="280" y="414" width="92" height="6" class="track"/>
+<rect x="280" y="414" width="81.938" height="6" class="reference"/>
 <text x="455" y="424" class="count" text-anchor="end">57/64</text>
 <text x="614" y="424" class="count added" text-anchor="end">296</text>
 <text x="788" y="424" class="count key" text-anchor="end">6,444</text>
-<path d="M32 436H788" stroke="#d0cec2"/>
+<path d="M32 436H788" stroke="#283955"/>
 <text x="32" y="466" class="row" text-anchor="start">让各小批次损失等权</text>
-<rect x="280" y="456" width="92" height="6" fill="#deddd1"/>
-<rect x="280" y="456" width="81.938" height="6" fill="#42483e"/>
+<rect x="280" y="456" width="92" height="6" class="track"/>
+<rect x="280" y="456" width="81.938" height="6" class="reference"/>
 <text x="455" y="466" class="count" text-anchor="end">57/64</text>
 <text x="614" y="466" class="count" text-anchor="end">0</text>
 <text x="788" y="466" class="count key" text-anchor="end">6,444</text>
-<path d="M32 478H788" stroke="#d0cec2"/>
+<path d="M32 478H788" stroke="#283955"/>
 <text x="32" y="505" class="caption" text-anchor="start">右侧两列按词元位置计数。仅权重改变的词元，在两份配置中都参与训练。</text>
 </svg>

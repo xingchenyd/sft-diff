@@ -49,35 +49,47 @@ def chart(case, bench):
         '<title id="title">正文的训练权重与三组配置对照</title>',
         '<desc id="desc">' + escape(" ".join(descriptions)) + '</desc>',
         '''<style>
-text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#272723}
+text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#edf5ff}
 .heading {font-size:27px;font-weight:700}
-.caption,.column {font-size:15px;fill:#57564f}
+.caption,.column {font-size:15px;fill:#b6c7de}
 .row {font-size:18px}
-.value,.count {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-weight:600}
-.value {font-size:30px;fill:#15584d}
+.value,.count,.scale {font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-weight:600}
+.value {font-size:30px}
 .count {font-size:19px}
-.source {font-size:15px;fill:#494940}
-.key {fill:#15584d}
-.added {fill:#a33c25}
+.source,.scale {font-size:15px;fill:#b6c7de}
+.reference {fill:#90a5c7}
+.key {fill:#4af2e3}
+.added {fill:#ff795c}
+.track {fill:#283955}
 </style>''',
-        '<rect width="820" height="520" fill="#f8f5ed"/>',
-        '<path d="M32 15H788 M32 226H788" fill="none" stroke="#343630" stroke-width="1.5"/>',
+        '<rect width="820" height="520" fill="#070c19"/>',
+        '<rect x="16" y="226" width="788" height="289" fill="#101b31" stroke="#283955"/>',
+        '<path d="M32 15H788" stroke="#283955" stroke-width="1.5"/>',
+        '<path d="M32 15h72" stroke="#4af2e3" stroke-width="2"/>',
         label(32, 56, "正文占了多少损失权重？", "heading"),
         label(788, 54, case["model"].split("/")[-1], "source", "end"),
         label(32, 91, f'同一句回复 “{answer}”，对照上游渲染器修复前后的监督标签。', "caption"),
     ]
+    # Common 0–100% scale for the two measurements, with quarter ticks.
+    for i in range(5):
+        x = 264 + i * 354 / 4
+        parts.append(f'<path d="M{x} 117V192" stroke="#283955" stroke-dasharray="2 4"/>')
+        if i % 2 == 0:
+            anchor = {0: "start", 2: "middle", 4: "end"}[i]
+            parts.append(label(x, 212, f"{25 * i}%", "scale", anchor))
     for i, run in enumerate(case_rows):
         y = 141 + i * 48
+        color = "reference" if i == 0 else "key"
         parts.extend([
             label(32, y, run["name"]["zh"], "row"),
-            label(242, y + 1, value(run), "value", "end"),
+            label(242, y + 1, value(run), f"value {color}", "end"),
             label(788, y, f'{run["supervised"]} 个监督词元', "row", "end"),
         ])
         share = run["answer_weight"]
         if share is not None:
             parts.extend([
-                f'<rect x="264" y="{y-13}" width="354" height="10" fill="#deddd1"/>',
-                f'<rect x="264" y="{y-13}" width="{354 * share:.3f}" height="10" class="key"/>',
+                f'<rect x="264" y="{y-13}" width="354" height="10" class="track"/>',
+                f'<rect x="264" y="{y-13}" width="{354 * share:.3f}" height="10" class="{color}"/>',
             ])
 
     parts.extend([
@@ -88,7 +100,7 @@ text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#272723
         label(455, 342, "改变的对话", "column", "end"),
         label(614, 342, "监督状态改变", "column", "end"),
         label(788, 342, "仅权重改变", "column", "end"),
-        '<path d="M32 354H788" stroke="#98978c"/>',
+        '<path d="M32 354H788" stroke="#475b7b"/>',
     ])
     for i, run in enumerate(comparisons):
         y = 382 + i * 42
@@ -98,12 +110,12 @@ text {font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;fill:#272723
         weight = stages.get("weight", 0)
         parts.extend([
             label(32, y, labels[run["name"]], "row"),
-            f'<rect x="280" y="{y-10}" width="92" height="6" fill="#deddd1"/>',
-            f'<rect x="280" y="{y-10}" width="{92 * changed / bench["rows"]:.3f}" height="6" fill="#42483e"/>',
+            f'<rect x="280" y="{y-10}" width="92" height="6" class="track"/>',
+            f'<rect x="280" y="{y-10}" width="{92 * changed / bench["rows"]:.3f}" height="6" class="reference"/>',
             label(455, y, f'{changed}/{bench["rows"]}', "count", "end"),
             label(614, y, f'{supervision:,}', "count added" if supervision else "count", "end"),
             label(788, y, f'{weight:,}', "count key" if weight else "count", "end"),
-            f'<path d="M32 {y+12}H788" stroke="#d0cec2"/>',
+            f'<path d="M32 {y+12}H788" stroke="#283955"/>',
         ])
     parts.append(label(32, 505, "右侧两列按词元位置计数。仅权重改变的词元，在两份配置中都参与训练。", "caption"))
     return "\n".join([*parts, "</svg>", ""])
