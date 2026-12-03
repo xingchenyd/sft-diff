@@ -6,10 +6,12 @@
 
 [打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.1.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.1.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
 
+<div>
 <a href="https://xingchenyd.github.io/sft-diff/"><picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/supervision-still.png">
-  <img src="docs/media/supervision-replay.gif" alt="同一条 Qwen 对话的实测回放。参与监督的词元从 12 个降到 8 个，Hello world! 三个正文词元的权重从 25% 增至 37.5%。点开可逐词检查。">
+  <source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/xingchenyd/sft-diff/main/docs/media/supervision-replay.gif">
+  <img src="docs/media/supervision-still.png" alt="同一条 Qwen 对话的实测回放。参与监督的词元从 12 个降到 8 个，Hello world! 三个正文词元的权重从 25% 增至 37.5%。点开可逐词检查。">
 </picture></a>
+</div>
 
 *Prime-RL #2492 · Qwen3-0.6B · CPU FP32。动画重放公开样例的实测记录，官网可暂停并逐词查看。* [查看静态图](docs/media/supervision-still.png) · [原始测量 JSON](docs/data/prime-measurement.json)
 
