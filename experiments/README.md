@@ -51,3 +51,10 @@ python -m http.server 8000 --directory docs
 ```
 
 Open `http://localhost:8000`. The site and README use the Qwen case for the historical fix and SmolLM2 for the 64-conversation benchmark. A separate [SmolLM2 demonstration](../docs/data/smollm-case.json) changes only an explicitly declared header rule. It does not replace the upstream-label replay. The weight oracle compares observable gradient coefficients with an independent calculation from effective target counts. It covers positions in nonempty microbatches; positions in a fully masked microbatch have no defined mean to differentiate.
+
+To regenerate the README animation and its still frame from the published `docs/data/showcase.json`, run the commands below from the repository root. On Linux the renderer uses the DejaVu and Noto Sans CJK fonts. It also recognizes common Windows and macOS system fonts. Both images go to `docs/media/`. The animation moves the annotation between measured positions and plays once.
+
+```bash
+python -m pip install Pillow
+python experiments/render_readme_replay.py
+```

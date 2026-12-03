@@ -2,17 +2,20 @@
 
 const labels = {
   zh: {
-    skip: "跳到词元对照", nav: "主导航", inspect: "逐词对照", bench: "基准结果", repro: "复现",
-    category: "监督微调 / 训练目标", hero1: "同一段对话，", hero2: "权重变了吗？",
-    intro: "用同一个模型重放两份微调配置，从反向传播中测出原文里的每个词元在训练损失中占多少权重。",
-    inspectAction: "打开词元对照", json: "原始 JSON", plotTitle: "逐词权重剖面",
+    skip: "跳到词元对照", nav: "主导航", inspect: "逐词对照", bench: "基准实验", repro: "复现",
+    category: "监督微调差异检查器", hero1: "哪些词，", hero2: "算进了训练", heroMark: "？",
+    localAction: "本地复现", proofTitle: "修订对照", assistantReply: "助手回答", revision: "选择运行", oldRun: "A · 修复前", newRun: "B · 修复后",
+    play: "播放修订", pause: "暂停", resume: "继续", replay: "重看修订", manual: "逐步查看", nextFrame: "下一步", keyRemoved: "退出监督", keyRetained: "权重改变", rowChart: "每组对照中发生变化的样本",
+    experimentGuide: "实验复现指南 ↗", rawRuns: "查看四次运行记录 ↗", realReport: "打开本次 CLI 报告 ↗",
+    intro: "同一个模型，同一段对话。对照两份微调配置，找出哪些词元参与训练，以及每个词元在损失中占多少权重。",
+    inspectAction: "逐词检查", json: "原始 JSON", plotTitle: "逐词权重剖面",
     before: "配置 A", after: "配置 B", loading: "正在读取测量记录……",
     unavailable: "暂时无法读取测量记录。", retry: "重新读取", plotEmpty: "暂无词元测量",
-    caseLabel: "测量案例", explore: "逐词对照", caseSource: "案例来源 ↗",
+    caseLabel: "训练样本", explore: "逐词对照", caseSource: "案例来源 ↗",
     tokens: "词元记录", filterLabel: "词元过滤", filterAll: "全部", filterDiff: "有变化", tokenList: "选择词元",
     keyChange: "权重不同", keySame: "权重相同", keyMissing: "未测定", keyHint: "← → 切换词元", selection: "当前词元",
     runTitle: "运行汇总", config: "配置", supervised: "监督词元", templateTokens: "模板词元",
-    answerWeight: "回答权重占比", loss: "损失", benchLabel: "数据集对照", datasetSource: "数据集来源 ↗",
+    answerWeight: "正文权重占比", loss: "损失", benchLabel: "验证与对照", datasetSource: "数据集来源 ↗",
     changedRows: "变化行", changedTokens: "变化词元", maxDelta: "最大差值", reproTitle: "在本地复现",
     commands: "复现命令", copy: "复制", copied: "已复制", copyFail: "请选择并复制命令",
     role: "角色", origin: "原文来源", position: "输入位置（从 0 计）", delta: "B − A", none: "—", nrows: "样本行", nvalid: "参考配置的有效目标词元",
@@ -27,8 +30,11 @@ const labels = {
   },
   en: {
     skip: "Skip to the token comparison", nav: "Primary navigation", inspect: "Token inspector", bench: "Benchmark", repro: "Reproduce",
-    category: "Supervised fine-tuning / Objective", hero1: "Same dialogue.", hero2: "Same weights?",
-    intro: "Replay two fine-tuning configurations on the same model. Use the backward pass to measure how much each token in the source text counts toward the loss.",
+    category: "Supervised fine-tuning inspector", hero1: "Which tokens", hero2: "count", heroMark: "?",
+    localAction: "Run locally", proofTitle: "Revision proof", assistantReply: "Assistant reply", revision: "Select a run", oldRun: "A · Before", newRun: "B · After",
+    play: "Play revision", pause: "Pause", resume: "Resume", replay: "Replay", manual: "Step through", nextFrame: "Next step", keyRemoved: "Supervision removed", keyRetained: "Weight changed", rowChart: "Conversations affected by each change",
+    experimentGuide: "Experiment guide ↗", rawRuns: "All four recorded runs ↗", realReport: "Open the CLI report ↗",
+    intro: "One model, one conversation, two fine-tuning configurations. See exactly which tokens contribute to the loss and how much weight each receives.",
     inspectAction: "Inspect the tokens", json: "Raw JSON", plotTitle: "Token weight profile",
     before: "Run A", after: "Run B", loading: "Loading measured results…",
     unavailable: "The measurement file could not be loaded.", retry: "Try again", plotEmpty: "No token measurements available",
@@ -76,9 +82,16 @@ const tr = key => labels[lang][key];
 let data = null;
 let loadStatus = "loading";
 let selected = -1;
-let changedOnly = false;
+let filterMode = "all";
 let originFilter = "";
 let copyTimer;
+let activeRun = 1;
+let playbackTimer = null;
+let playbackPhase = null;
+let playbackDeadline = 0;
+let remainingTime = 0;
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+let proofSelection = null;
 const number = value => typeof value === "number" && Number.isFinite(value);
 const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const measured = t => number(t.before) && number(t.after);
@@ -127,77 +140,262 @@ function translatedLayout() {
   document.querySelectorAll("[data-i]").forEach(node => { node.textContent = tr(node.dataset.i); });
   document.querySelectorAll("[data-ia]").forEach(node => { node.setAttribute("aria-label", tr(node.dataset.ia)); });
   byId("language").textContent = lang === "en" ? "中文" : "EN";
-  byId("language").setAttribute("aria-label", lang === "en" ? "切换为中文" : "Switch to English");
+  byId("language").setAttribute("aria-label", lang === "en" ? "中文 · 切换为中文" : "EN · Switch to English");
   render();
 }
 function currentTokens() {
   return data.case.tokens.map((token, index) => ({ token, index }))
-    .filter(({token}) => (!changedOnly || changed(token)) && (!originFilter || token.origin === originFilter));
+    .filter(({token}) => (filterMode === "all" || (filterMode === "removed" ? removed(token) : changed(token))) && (!originFilter || token.origin === originFilter));
 }
-function renderProfile() {
-  const profile = byId("profile");
-  profile.replaceChildren();
-  const tokens = data?.case.tokens ?? [];
-  ["a", "b"].forEach((tag, i) => {
-    const name = display(data?.case.runs[i]?.name);
-    byId("plot-name-" + tag).textContent = name ? tag.toUpperCase() + " · " + name : tr(i ? "after" : "before");
-  });
-  const axisLabels = byId("profile-axis");
-  axisLabels.replaceChildren();
-  axisLabels.hidden = !tokens.length || tokens.length > 16;
-  axisLabels.style.setProperty("--cols", tokens.length || 1);
-  if (!axisLabels.hidden) tokens.forEach((token, i) => {
-    const label = el("span", visibleText(token.text));
-    label.classList.toggle("is-selected", selected === i);
-    axisLabels.append(label);
-  });
-  const values = tokens.flatMap(t => [t.before, t.after]).filter(number);
-  const active = tokens[selected];
-  byId("plot-readout").hidden = !active;
-  if (active) {
-    byId("plot-token").textContent = visibleText(active.text);
-    byId("plot-values").textContent = fmt(active.before) + " → " + fmt(active.after);
-    const available = currentTokens().length > 1;
-    byId("plot-prev").disabled = !available;
-    byId("plot-next").disabled = !available;
+function removed(token) {
+  return token.before_status === "measured" && token.after_status === "masked";
+}
+
+function proofMessage() {
+  if (!data) return "";
+  const tokens = data.case.tokens;
+  if (proofSelection !== null && tokens[proofSelection]) {
+    const token = tokens[proofSelection];
+    const position = Number.isInteger(token.position) ? "#" + token.position + "  ·  " : "";
+    return position + visibleText(token.text) + "  ·  " + percent(token.before) + " → " + percent(token.after);
   }
-  if (!values.length) {
-    delete profile.dataset.ready;
-    const placeholder = el("span", loadStatus === "loading" ? tr("loading") : tr("plotEmpty"));
-    placeholder.className = "profile-placeholder";
-    profile.append(placeholder);
-    byId("plot-note").textContent = "";
-    return;
+  const runs = data.case.runs;
+  if (playbackPhase === 0) {
+    return lang === "zh" ? "修复前，" + count(runs[0]?.supervised) + " 个词元参与训练。"
+      : "Before the fix, " + count(runs[0]?.supervised) + " tokens contributed to the loss.";
   }
-  const scale = values.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
-  profile.style.setProperty("--cols", tokens.length);
-  profile.style.setProperty("--marker-x", (100 * selected / tokens.length) + "%");
-  profile.style.setProperty("--marker-w", (100 / tokens.length) + "%");
-  if (selected >= 0) profile.dataset.ready = "true";
-  else delete profile.dataset.ready;
-  const axis = el("div");
-  axis.className = "zero";
-  for (const [row, property] of ["before", "after"].entries()) {
-    const lane = el("div");
-    lane.className = "plot-lane" + (row ? " bottom" : "");
-    tokens.forEach((t, i) => {
-      const bar = el("i");
-      const v = t[property];
-      bar.style.height = !number(v) ? "100%" : scale ? (Math.abs(v) / scale * 94) + "%" : "0";
-      bar.classList.toggle("missing", !number(v));
-      bar.classList.toggle("is-selected", selected === i);
-      lane.append(bar);
+  if (playbackPhase === 2) {
+    const content = tokens.filter(t => t.role === "assistant" && t.origin === "content" && t.before > 0 && t.after > 0);
+    const a = percent(runs[0]?.answer_weight);
+    const b = percent(runs[1]?.answer_weight);
+    return lang === "zh" ? "保留的 " + content.length + " 个正文词元，权重占比从 " + a + " 变为 " + b + "。"
+      : content.length + " retained reply tokens. Their share changes from " + a + " to " + b + ".";
+  }
+  const excluded = tokens.filter(removed);
+  const names = new Map();
+  excluded.forEach(token => {
+    const key = visibleText(token.text);
+    names.set(key, (names.get(key) ?? 0) + 1);
+  });
+  const list = Array.from(names, ([name, times]) => name + (times > 1 ? " ×" + times : "")).join(" · ");
+  const lead = lang === "zh" ? excluded.length + " 个词元退出监督" : excluded.length + (excluded.length === 1 ? " token excluded" : " tokens excluded");
+  return list ? lead + "　" + list : lead;
+}
+
+function renderRevision() {
+  const proof = document.querySelector(".proof");
+  proof.dataset.run = activeRun === 0 ? "before" : "after";
+  if (playbackPhase === null) delete proof.dataset.phase;
+  else proof.dataset.phase = String(playbackPhase);
+  const run = data?.case.runs[activeRun];
+  const maxTargets = Math.max(0, ...(data?.case.runs ?? []).map(entry => entry.supervised).filter(number));
+  proof.style.setProperty("--active-targets", maxTargets && number(run?.supervised) ? run.supervised / maxTargets : 0);
+  proof.style.setProperty("--active-share", number(run?.answer_weight) ? run.answer_weight : 0);
+  ["step-before", "step-after"].forEach((id, index) => {
+    byId(id).setAttribute("aria-pressed", String(index === activeRun));
+    byId(id).disabled = !data;
+  });
+  byId("play-proof").disabled = !data;
+  const automatic = playbackTimer !== null;
+  let action = motionPreference.matches ? "manual" : "play";
+  if (automatic) action = "pause";
+  else if (playbackPhase === 2) action = "replay";
+  else if (playbackPhase !== null) action = motionPreference.matches ? "nextFrame" : "resume";
+  byId("play-label").textContent = tr(action);
+  byId("play-proof").querySelector(".play-icon").textContent = automatic ? "Ⅱ" : "▷";
+  byId("proof-unit").textContent = playbackPhase === null ? "×" : String(playbackPhase + 1) + "/3";
+  byId("proof-annotation").textContent = proofMessage();
+  proof.classList.toggle("probed", proofSelection !== null);
+}
+
+function renderProof() {
+  const sample = data?.case;
+  const tokens = sample?.tokens ?? [];
+  const lines = byId("proof-lines");
+  lines.replaceChildren();
+  byId("proof-metrics").hidden = !sample?.runs?.length;
+  byId("proof-model").textContent = sample?.model?.split("/").pop() || "";
+  const reply = byId("proof-reply");
+  reply.textContent = tokens.filter(t => t.role === "assistant" && t.origin === "content").map(t => t.text).join("") || "…";
+  const scale = Math.max(0, ...tokens.flatMap(t => [t.before,t.after]).filter(number).map(Math.abs));
+  ["before", "after"].forEach((key, rowIndex) => {
+    const run = sample?.runs[rowIndex];
+    const suffix = rowIndex ? "b" : "a";
+    byId("targets-" + suffix).textContent = count(run?.supervised);
+    byId("share-" + suffix).textContent = percent(run?.answer_weight);
+    if (!tokens.length) return;
+    const row = el("div");
+    row.className = "proof-row " + key;
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", tr(rowIndex ? "newRun" : "oldRun"));
+    const heading = el("span", rowIndex ? "B" : "A");
+    heading.className = "lane-name";
+    heading.setAttribute("aria-hidden", "true");
+    row.append(heading);
+    tokens.forEach((token, index) => {
+      const cell = el("button");
+      const value = token[key];
+      const isKnown = number(value);
+      cell.type = "button";
+      cell.className = "punch";
+      cell.dataset.index = String(index);
+      cell.dataset.row = String(rowIndex);
+      cell.tabIndex = index === (proofSelection ?? 0) ? 0 : -1;
+      cell.setAttribute("aria-pressed", String(proofSelection === index && activeRun === rowIndex));
+      cell.setAttribute("aria-label", [Number.isInteger(token.position) ? "#" + token.position : "", visibleText(token.text), percent(value)].filter(Boolean).join(" · "));
+      cell.title = visibleText(token.text) + " · " + percent(value);
+      cell.classList.toggle("excluded", isKnown && value === 0);
+      cell.classList.toggle("unmeasured", !isKnown);
+      cell.classList.toggle("body-token", token.origin === "content");
+      cell.classList.toggle("selected", proofSelection === index);
+      cell.style.setProperty("--weight", scale && isKnown ? Math.abs(value) / scale : 0);
+      cell.append(el("i"));
+      if (!isKnown || value === 0) {
+        const mark = el("span", isKnown ? "×" : "?");
+        mark.setAttribute("aria-hidden", "true");
+        cell.append(mark);
+      }
+      row.append(cell);
     });
-    if (row) profile.append(axis);
-    profile.append(lane);
+    lines.append(row);
+  });
+  renderRevision();
+}
+
+function pausePlayback() {
+  if (playbackTimer === null) return;
+  clearTimeout(playbackTimer);
+  playbackTimer = null;
+  remainingTime = Math.max(0, playbackDeadline - performance.now());
+}
+function stopPlayback() {
+  pausePlayback();
+  playbackPhase = null;
+  remainingTime = 0;
+}
+function schedulePhase(delay) {
+  playbackDeadline = performance.now() + delay;
+  playbackTimer = setTimeout(() => showPhase(playbackPhase + 1), delay);
+}
+function showPhase(phase) {
+  pausePlayback();
+  playbackPhase = phase;
+  proofSelection = null;
+  activeRun = phase === 0 ? 0 : 1;
+  if (phase < 2 && !motionPreference.matches) schedulePhase(phase === 0 ? 2100 : 3000);
+  renderProof();
+  byId("proof-live").textContent = proofMessage();
+}
+function setRevision(index) {
+  stopPlayback();
+  activeRun = index;
+  proofSelection = null;
+  renderProof();
+  const run = data?.case.runs[index];
+  if (run) {
+    byId("proof-live").textContent = [display(run.name), tr("supervised") + " " + count(run.supervised), tr("answerWeight") + " " + percent(run.answer_weight)].join(" · ");
   }
-  byId("plot-note").textContent = tr("plotExplain") + (tokens.some(t => !measured(t)) ? (lang === "zh" ? " · 斜线为未测定" : " · hatched = unmeasured") : "");
+}
+function inspectPunch(index, row, focus) {
+  if (!data?.case.tokens[index]) return;
+  stopPlayback();
+  activeRun = row;
+  proofSelection = index;
+  const token = data.case.tokens[index];
+  if (!currentTokens().some(item => item.index === index)) filterMode = "all";
+  if (originFilter && token.origin !== originFilter) originFilter = "";
+  select(index, false);
+  byId("proof-live").textContent = proofMessage();
+  if (focus) byId("proof-lines").querySelector(`[data-index="${index}"][data-row="${row}"]`)?.focus({preventScroll: true});
+}
+let selectedBenchmarkName;
+
+function renderBenchChart(bench) {
+  const chart = byId("bench-chart");
+  chart.replaceChildren();
+  const comparisons = (bench.runs || []).slice(1);
+  chart.parentElement.hidden = !bench.rows || !comparisons.length;
+  if (!bench.rows || !comparisons.length) return;
+  const labels = lang === "zh" ? {
+    select: "选择一组配置，查看变化来源", targets: "个词元发生变化",
+    state: "监督状态变化", weight: "仅权重变化", other: "其他差异", empty: "两份配置的训练信号在设定容差内一致。"
+  } : {
+    select: "Select a configuration to inspect the changes", targets: "changed tokens",
+    state: "Supervision changed", weight: "Weight only", other: "Other differences", empty: "Both configurations agree within the comparison tolerance."
+  };
+  const choices = el("div");
+  choices.className = "bench-choices";
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", labels.select);
+  const detail = el("div");
+  detail.className = "bench-breakdown";
+  detail.id = "bench-breakdown";
+  detail.setAttribute("aria-live", "polite");
+  detail.setAttribute("aria-atomic", "true");
+  const buttons = comparisons.map(run => {
+    const item = el("button");
+    item.type = "button";
+    item.className = "chart-item";
+    item.setAttribute("aria-controls", detail.id);
+    const top = el("span");
+    top.className = "chart-label";
+    top.append(el("span", display(run.name)), el("b", count(run.changed_rows) + " / " + count(bench.rows)));
+    const track = el("span");
+    track.className = "chart-track";
+    track.setAttribute("aria-hidden", "true");
+    const fill = el("i");
+    const fraction = number(run.changed_rows) && bench.rows > 0 ? run.changed_rows / bench.rows : 0;
+    fill.style.width = (100 * Math.max(0, Math.min(1, fraction))) + "%";
+    track.append(fill);
+    item.append(top, track);
+    item.addEventListener("click", () => selectRun(run));
+    choices.append(item);
+    return item;
+  });
+  function selectRun(run) {
+    selectedBenchmarkName = run.name;
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(comparisons[index] === run)));
+    const total = run.changed_tokens;
+    const headline = el("p");
+    headline.className = "breakdown-heading";
+    headline.append(el("strong", count(total)), document.createTextNode(" " + labels.targets));
+    detail.replaceChildren(headline);
+    if (total === 0) {
+      detail.append(el("p", labels.empty));
+      return;
+    }
+    if (!number(total) || !run.stages) return;
+    const supervision = run.stages.supervision || 0;
+    const weight = run.stages.weight || 0;
+    const parts = [[labels.state, supervision, "state"], [labels.weight, weight, "weight"]];
+    if (total > supervision + weight) parts.push([labels.other, total - supervision - weight, "other"]);
+    const bar = el("div");
+    bar.className = "breakdown-bar";
+    bar.setAttribute("aria-hidden", "true");
+    const key = el("ul");
+    key.className = "breakdown-key";
+    parts.forEach(([label, value, kind]) => {
+      const segment = el("span");
+      segment.className = kind;
+      segment.style.flexGrow = String(value);
+      bar.append(segment);
+      const entry = el("li");
+      entry.className = kind;
+      entry.append(el("b", count(value)), document.createTextNode(" " + label));
+      key.append(entry);
+    });
+    detail.append(bar, key);
+  }
+  chart.append(el("p", labels.select), choices, detail);
+  selectRun(comparisons.find(run => run.name === selectedBenchmarkName)
+    || comparisons.find(run => run.stages?.supervision > 0) || comparisons[0]);
 }
 function renderNotes(id, notes) {
   const area = byId(id);
   area.replaceChildren();
   const list = (Array.isArray(notes) ? notes : [notes]).map(display).filter(Boolean);
   if (list.length) {
+    area.setAttribute("role", "group");
     area.setAttribute("aria-label", tr("notes"));
     list.forEach(note => area.append(el("p", note)));
   }
@@ -243,8 +441,8 @@ function renderInspector() {
   byId("origin-filter-wrap").hidden = origins.length < 2;
   const visible = currentTokens();
   if (!visible.some(item => item.index === selected)) selected = visible[0]?.index ?? -1;
-  byId("all").setAttribute("aria-pressed", String(!changedOnly));
-  byId("changed").setAttribute("aria-pressed", String(changedOnly));
+  if (proofSelection !== null) proofSelection = selected >= 0 ? selected : null;
+  ["all", "changed", "removed"].forEach(mode => byId(mode).setAttribute("aria-pressed", String(filterMode === mode)));
   byId("token-count").textContent = visible.length + " / " + data.case.tokens.length;
   byId("unknown-key").hidden = !data.case.tokens.some(token => !measured(token));
   const list = byId("token-list");
@@ -254,17 +452,19 @@ function renderInspector() {
     button.type = "button";
     button.className = "token";
     button.classList.toggle("diff", changed(token));
+    button.classList.toggle("removed", removed(token));
+    if (Number.isInteger(token.position)) button.prepend(el("small", "#" + token.position));
     button.classList.toggle("unknown", !measured(token));
     button.dataset.index = index;
     button.tabIndex = selected === index ? 0 : -1;
     button.setAttribute("aria-pressed", String(selected === index));
-    const status = measured(token) ? tr(changed(token) ? "keyChange" : "keySame") : tr("keyMissing");
-    button.setAttribute("aria-label", tr("token") + " " + (index + 1) + " · " + visibleText(token.text) + " · " + status);
+    const status = !measured(token) ? tr("keyMissing") : removed(token) ? tr("keyRemoved") : tr(changed(token) ? "keyRetained" : "keySame");
+    button.setAttribute("aria-label", button.textContent + " · " + status);
     button.title = fmt(token.before) + " → " + fmt(token.after);
     list.append(button);
   });
   byId("token-empty").hidden = visible.length > 0;
-  byId("token-empty").textContent = tr(!data.case.tokens.length ? "noData" : originFilter ? "fieldEmpty" : "noMatches");
+  byId("token-empty").textContent = tr(!data.case.tokens.length ? "noData" : originFilter || filterMode === "removed" ? "fieldEmpty" : "noMatches");
   const token = data.case.tokens[selected];
   byId("detail-index").textContent = token ? (selected + 1) + " / " + data.case.tokens.length : "";
   byId("detail-token").textContent = token ? visibleText(token.text) : tr("choose");
@@ -290,15 +490,14 @@ function renderInspector() {
       attributes.append(el("dt", name), el("dd", value || tr("none")));
     });
   }
-  renderProfile();
+  renderProof();
 }
 function render() {
   const state = byId("load-state");
   state.hidden = loadStatus === "ready";
   byId("report").hidden = loadStatus !== "ready";
-  byId("hero-measure").hidden = true;
   if (loadStatus !== "ready") {
-    renderProfile();
+    renderProof();
     state.replaceChildren(el("p", tr(loadStatus === "loading" ? "loading" : "unavailable")));
     if (loadStatus === "error") {
       const retry = el("button", tr("retry"));
@@ -310,11 +509,7 @@ function render() {
   }
   const sample = data.case;
   const bench = data.benchmark;
-  if (sample.runs.length >= 2 && sample.runs.slice(0,2).some(run => Object.hasOwn(run, "answer_weight"))) {
-    byId("hero-measure").hidden = false;
-    byId("share-a").textContent = percent(sample.runs[0].answer_weight);
-    byId("share-b").textContent = percent(sample.runs[1].answer_weight);
-  }
+  renderBenchChart(bench);
   byId("case-title").textContent = display(sample.title);
   byId("case-description").textContent = display(sample.description);
   safeLink(byId("case-source"), sample.source_url);
@@ -368,20 +563,48 @@ function select(index, focus) {
   renderInspector();
   if (focus) byId("token-list").querySelector('[tabindex="0"]')?.focus({preventScroll:true});
 }
-[["plot-prev",-1],["plot-next",1]].forEach(([id, direction]) => {
-  byId(id).addEventListener("click", () => {
-    const choices = currentTokens();
-    const index = choices.findIndex(item => item.index === selected);
-    if (choices.length) select(choices[(index + direction + choices.length) % choices.length].index, false);
-  });
+byId("step-before").addEventListener("click", () => setRevision(0));
+byId("step-after").addEventListener("click", () => setRevision(1));
+byId("play-proof").addEventListener("click", () => {
+  if (playbackTimer !== null) {
+    pausePlayback();
+    renderRevision();
+  } else if (playbackPhase === null || playbackPhase === 2) {
+    showPhase(0);
+  } else if (motionPreference.matches) {
+    showPhase(playbackPhase + 1);
+  } else {
+    schedulePhase(remainingTime || 2100);
+    renderRevision();
+  }
 });
-byId("profile").addEventListener("click", event => {
-  if (!data?.case.tokens.length) return;
-  const box = byId("profile").getBoundingClientRect();
-  const index = Math.max(0, Math.min(data.case.tokens.length - 1, Math.floor((event.clientX - box.left) / box.width * data.case.tokens.length)));
-  if (changedOnly && !changed(data.case.tokens[index])) changedOnly = false;
-  if (originFilter && originFilter !== data.case.tokens[index].origin) originFilter = "";
-  select(index, false);
+motionPreference.addEventListener("change", () => {
+  if (motionPreference.matches) pausePlayback();
+  renderRevision();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { pausePlayback(); renderRevision(); }
+});
+byId("proof-lines").addEventListener("click", event => {
+  const cell = event.target.closest("button[data-index]");
+  if (cell) inspectPunch(Number(cell.dataset.index), Number(cell.dataset.row), true);
+});
+byId("proof-lines").addEventListener("keydown", event => {
+  const cell = event.target.closest("button[data-index]");
+  if (!cell || !data) return;
+  let index = Number(cell.dataset.index);
+  let row = Number(cell.dataset.row);
+  switch (event.key) {
+    case "ArrowRight": index = Math.min(index + 1, data.case.tokens.length - 1); break;
+    case "ArrowLeft": index = Math.max(index - 1, 0); break;
+    case "Home": index = 0; break;
+    case "End": index = data.case.tokens.length - 1; break;
+    case "ArrowDown": row = 1; break;
+    case "ArrowUp": row = 0; break;
+    default: return;
+  }
+  event.preventDefault();
+  inspectPunch(index, row, true);
 });
 byId("token-list").addEventListener("click", event => {
   const button = event.target.closest("button[data-index]");
@@ -401,8 +624,8 @@ byId("token-list").addEventListener("keydown", event => {
   select(choices[next].index, true);
   byId("token-list").querySelector('[tabindex="0"]')?.scrollIntoView({block:"nearest", inline:"nearest"});
 });
-[["all",false],["changed",true]].forEach(([id, value]) => {
-  byId(id).addEventListener("click", () => { changedOnly = value; renderInspector(); });
+["all", "changed", "removed"].forEach(mode => {
+  byId(mode).addEventListener("click", () => { filterMode = mode; renderInspector(); });
 });
 byId("origin-filter").addEventListener("change", event => {
   originFilter = event.target.value;
@@ -442,7 +665,7 @@ async function load() {
     data = payload;
     selected = payload.case.tokens.findIndex(changed);
     if (selected < 0 && payload.case.tokens.length) selected = 0;
-    changedOnly = false;
+    filterMode = "all";
     originFilter = "";
     loadStatus = "ready";
   } catch {
