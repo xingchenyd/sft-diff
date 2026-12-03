@@ -1,0 +1,861 @@
+{
+  "sequence": [
+    "before",
+    "after",
+    "before",
+    "after"
+  ],
+  "runs": [
+    {
+      "name": {
+        "en": "Before the renderer fix",
+        "zh": "修复前"
+      },
+      "supervised": 12,
+      "template_tokens": 9,
+      "answer_weight": 0.24999999915664753,
+      "unresolved_targets": 0,
+      "loss": 5.913099765777588
+    },
+    {
+      "name": {
+        "en": "After the renderer fix",
+        "zh": "修复后"
+      },
+      "supervised": 8,
+      "template_tokens": 5,
+      "answer_weight": 0.375,
+      "unresolved_targets": 0,
+      "loss": 4.265230655670166
+    },
+    {
+      "name": {
+        "en": "Before the renderer fix",
+        "zh": "修复前"
+      },
+      "supervised": 12,
+      "template_tokens": 9,
+      "answer_weight": 0.24999999915664753,
+      "unresolved_targets": 0,
+      "loss": 5.913099765777588
+    },
+    {
+      "name": {
+        "en": "After the renderer fix",
+        "zh": "修复后"
+      },
+      "supervised": 8,
+      "template_tokens": 5,
+      "answer_weight": 0.375,
+      "unresolved_targets": 0,
+      "loss": 4.265230655670166
+    }
+  ],
+  "oracle": [
+    {
+      "causal_positions": 17,
+      "measured_or_zero": 17,
+      "unknown": [],
+      "max_abs_error": 3.829001588018244e-09,
+      "reference_target_coefficient": 0.08333333333333333
+    },
+    {
+      "causal_positions": 17,
+      "measured_or_zero": 17,
+      "unknown": [],
+      "max_abs_error": 0.0,
+      "reference_target_coefficient": 0.125
+    },
+    {
+      "causal_positions": 17,
+      "measured_or_zero": 17,
+      "unknown": [],
+      "max_abs_error": 3.829001588018244e-09,
+      "reference_target_coefficient": 0.08333333333333333
+    },
+    {
+      "causal_positions": 17,
+      "measured_or_zero": 17,
+      "unknown": [],
+      "max_abs_error": 0.0,
+      "reference_target_coefficient": 0.125
+    }
+  ],
+  "before": {
+    "rows": [
+      {
+        "id": "prime-renderers-33-role-tag",
+        "tokens": [
+          {
+            "key": "[\"template\",-1,0,0,12,151644,\"<|im_start|>\"]#0",
+            "position": 0,
+            "token_id": 151644,
+            "text": "<|im_start|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 0,
+            "end": 12,
+            "supervised": false,
+            "retained": true,
+            "status": "no_predecessor",
+            "measured_weight": null
+          },
+          {
+            "key": "[\"template\",-1,0,12,16,872,\"user\"]#0",
+            "position": 1,
+            "token_id": 872,
+            "text": "user",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 12,
+            "end": 16,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",-1,0,16,17,198,\"\\n\"]#0",
+            "position": 2,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 16,
+            "end": 17,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"content\",0,0,2,13048]#0",
+            "position": 3,
+            "token_id": 13048,
+            "text": "Hi",
+            "origin": "content",
+            "part": "content",
+            "role": "user",
+            "message": 0,
+            "start": 0,
+            "end": 2,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,0,10,151645,\"<|im_end|>\"]#0",
+            "position": 4,
+            "token_id": 151645,
+            "text": "<|im_end|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 0,
+            "end": 10,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,10,11,198,\"\\n\"]#0",
+            "position": 5,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 10,
+            "end": 11,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,11,23,151644,\"<|im_start|>\"]#0",
+            "position": 6,
+            "token_id": 151644,
+            "text": "<|im_start|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 11,
+            "end": 23,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333619375337
+          },
+          {
+            "key": "[\"template\",0,1,23,32,77091,\"assistant\"]#0",
+            "position": 7,
+            "token_id": 77091,
+            "text": "assistant",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 23,
+            "end": 32,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.0833333358168602
+          },
+          {
+            "key": "[\"template\",0,1,32,33,198,\"\\n\"]#0",
+            "position": 8,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 32,
+            "end": 33,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333694940552
+          },
+          {
+            "key": "[\"template\",0,1,33,40,151667,\"<think>\"]#0",
+            "position": 9,
+            "token_id": 151667,
+            "text": "<think>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 33,
+            "end": 40,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.0833333341490481
+          },
+          {
+            "key": "[\"template\",0,1,40,42,271,\"\\n\\n\"]#0",
+            "position": 10,
+            "token_id": 271,
+            "text": "\n\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 40,
+            "end": 42,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333333333331
+          },
+          {
+            "key": "[\"template\",0,1,42,50,151668,\"</think>\"]#0",
+            "position": 11,
+            "token_id": 151668,
+            "text": "</think>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 42,
+            "end": 50,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333333384418
+          },
+          {
+            "key": "[\"template\",0,1,50,52,271,\"\\n\\n\"]#0",
+            "position": 12,
+            "token_id": 271,
+            "text": "\n\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 50,
+            "end": 52,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333571123709
+          },
+          {
+            "key": "[\"content\",1,0,5,9707]#0",
+            "position": 13,
+            "token_id": 9707,
+            "text": "Hello",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 0,
+            "end": 5,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333333383706
+          },
+          {
+            "key": "[\"content\",1,5,11,1879]#0",
+            "position": 14,
+            "token_id": 1879,
+            "text": " world",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 5,
+            "end": 11,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333582138944
+          },
+          {
+            "key": "[\"content\",1,11,12,0]#0",
+            "position": 15,
+            "token_id": 0,
+            "text": "!",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 11,
+            "end": 12,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333527931551
+          },
+          {
+            "key": "[\"template\",1,2,0,10,151645,\"<|im_end|>\"]#0",
+            "position": 16,
+            "token_id": 151645,
+            "text": "<|im_end|>",
+            "origin": "template",
+            "part": "eos",
+            "role": "assistant",
+            "message": 1,
+            "start": 0,
+            "end": 10,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333402721926
+          },
+          {
+            "key": "[\"template\",1,2,10,11,198,\"\\n\"]#0",
+            "position": 17,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 10,
+            "end": 11,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.08333333716233492
+          }
+        ],
+        "measured_weight_sum": 1.000000021111578,
+        "valid_targets": 12,
+        "unresolved_count": 0,
+        "step": 0
+      }
+    ],
+    "steps": [
+      {
+        "step": 0,
+        "absolute_weight_sum": 1.000000021111578,
+        "valid_targets": 12,
+        "unresolved_count": 0,
+        "status_counts": {
+          "no_predecessor": 1,
+          "masked": 5,
+          "measured": 12
+        },
+        "gradient_l2": null,
+        "loss": 5.913099765777588,
+        "microbatches": [
+          {
+            "status": "observed",
+            "valid_targets": 12,
+            "native_loss": 5.913099765777588,
+            "multiplier": 1.0
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "absolute_weight_sum": 1.000000021111578,
+      "valid_targets": 12,
+      "unresolved_count": 0,
+      "status_counts": {
+        "no_predecessor": 1,
+        "masked": 5,
+        "measured": 12
+      },
+      "logical_steps": 1
+    },
+    "imported_labels": {
+      "source": "external_collator_labels",
+      "file": "prime_labels_before.jsonl",
+      "sha256": "ebe3f1f95ab7aede76f0f130d7a9e3b84c5acd73267f738d0064dd65d4d5909f",
+      "rows": 1,
+      "retained_tokens": 18,
+      "unmasked_labels": 12,
+      "causal_targets": 12
+    }
+  },
+  "after": {
+    "rows": [
+      {
+        "id": "prime-renderers-33-role-tag",
+        "tokens": [
+          {
+            "key": "[\"template\",-1,0,0,12,151644,\"<|im_start|>\"]#0",
+            "position": 0,
+            "token_id": 151644,
+            "text": "<|im_start|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 0,
+            "end": 12,
+            "supervised": false,
+            "retained": true,
+            "status": "no_predecessor",
+            "measured_weight": null
+          },
+          {
+            "key": "[\"template\",-1,0,12,16,872,\"user\"]#0",
+            "position": 1,
+            "token_id": 872,
+            "text": "user",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 12,
+            "end": 16,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",-1,0,16,17,198,\"\\n\"]#0",
+            "position": 2,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 16,
+            "end": 17,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"content\",0,0,2,13048]#0",
+            "position": 3,
+            "token_id": 13048,
+            "text": "Hi",
+            "origin": "content",
+            "part": "content",
+            "role": "user",
+            "message": 0,
+            "start": 0,
+            "end": 2,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,0,10,151645,\"<|im_end|>\"]#0",
+            "position": 4,
+            "token_id": 151645,
+            "text": "<|im_end|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 0,
+            "end": 10,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,10,11,198,\"\\n\"]#0",
+            "position": 5,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 10,
+            "end": 11,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,11,23,151644,\"<|im_start|>\"]#0",
+            "position": 6,
+            "token_id": 151644,
+            "text": "<|im_start|>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 11,
+            "end": 23,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,23,32,77091,\"assistant\"]#0",
+            "position": 7,
+            "token_id": 77091,
+            "text": "assistant",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 23,
+            "end": 32,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,32,33,198,\"\\n\"]#0",
+            "position": 8,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 32,
+            "end": 33,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          },
+          {
+            "key": "[\"template\",0,1,33,40,151667,\"<think>\"]#0",
+            "position": 9,
+            "token_id": 151667,
+            "text": "<think>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 33,
+            "end": 40,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"template\",0,1,40,42,271,\"\\n\\n\"]#0",
+            "position": 10,
+            "token_id": 271,
+            "text": "\n\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 40,
+            "end": 42,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"template\",0,1,42,50,151668,\"</think>\"]#0",
+            "position": 11,
+            "token_id": 151668,
+            "text": "</think>",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 42,
+            "end": 50,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"template\",0,1,50,52,271,\"\\n\\n\"]#0",
+            "position": 12,
+            "token_id": 271,
+            "text": "\n\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 50,
+            "end": 52,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"content\",1,0,5,9707]#0",
+            "position": 13,
+            "token_id": 9707,
+            "text": "Hello",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 0,
+            "end": 5,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"content\",1,5,11,1879]#0",
+            "position": 14,
+            "token_id": 1879,
+            "text": " world",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 5,
+            "end": 11,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"content\",1,11,12,0]#0",
+            "position": 15,
+            "token_id": 0,
+            "text": "!",
+            "origin": "content",
+            "part": "content",
+            "role": "assistant",
+            "message": 1,
+            "start": 11,
+            "end": 12,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"template\",1,2,0,10,151645,\"<|im_end|>\"]#0",
+            "position": 16,
+            "token_id": 151645,
+            "text": "<|im_end|>",
+            "origin": "template",
+            "part": "eos",
+            "role": "assistant",
+            "message": 1,
+            "start": 0,
+            "end": 10,
+            "supervised": true,
+            "retained": true,
+            "status": "measured",
+            "measured_weight": 0.125
+          },
+          {
+            "key": "[\"template\",1,2,10,11,198,\"\\n\"]#0",
+            "position": 17,
+            "token_id": 198,
+            "text": "\n",
+            "origin": "template",
+            "part": "template",
+            "role": null,
+            "message": null,
+            "start": 10,
+            "end": 11,
+            "supervised": false,
+            "retained": true,
+            "status": "masked",
+            "measured_weight": 0.0
+          }
+        ],
+        "measured_weight_sum": 1.0,
+        "valid_targets": 8,
+        "unresolved_count": 0,
+        "step": 0
+      }
+    ],
+    "steps": [
+      {
+        "step": 0,
+        "absolute_weight_sum": 1.0,
+        "valid_targets": 8,
+        "unresolved_count": 0,
+        "status_counts": {
+          "no_predecessor": 1,
+          "masked": 9,
+          "measured": 8
+        },
+        "gradient_l2": null,
+        "loss": 4.265230655670166,
+        "microbatches": [
+          {
+            "status": "observed",
+            "valid_targets": 8,
+            "native_loss": 4.265230655670166,
+            "multiplier": 1.0
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "absolute_weight_sum": 1.0,
+      "valid_targets": 8,
+      "unresolved_count": 0,
+      "status_counts": {
+        "no_predecessor": 1,
+        "masked": 9,
+        "measured": 8
+      },
+      "logical_steps": 1
+    },
+    "imported_labels": {
+      "source": "external_collator_labels",
+      "file": "prime_labels_after.jsonl",
+      "sha256": "7ffb5e9f3647bc94cfe9718b4591f8cd12d2a0d81788e3bff5a684ae545a6569",
+      "rows": 1,
+      "retained_tokens": 18,
+      "unmasked_labels": 8,
+      "causal_targets": 8
+    }
+  },
+  "diff": {
+    "row_count": 1,
+    "changed_rows": 1,
+    "unresolved_rows": 0,
+    "changed_tokens": 12,
+    "max_abs_delta": 0.08333333716233492,
+    "tolerance": {
+      "absolute": 0.0,
+      "relative": 1e-05
+    },
+    "stages": {
+      "unchanged": 6,
+      "supervision": 4,
+      "weight": 8
+    },
+    "rows": [
+      {
+        "id": "prime-renderers-33-role-tag",
+        "changes": [
+          {
+            "key": "[\"template\",0,1,11,23,151644,\"<|im_start|>\"]#0",
+            "stage": "supervision"
+          },
+          {
+            "key": "[\"template\",0,1,23,32,77091,\"assistant\"]#0",
+            "stage": "supervision"
+          },
+          {
+            "key": "[\"template\",0,1,32,33,198,\"\\n\"]#0",
+            "stage": "supervision"
+          },
+          {
+            "key": "[\"template\",0,1,33,40,151667,\"<think>\"]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"template\",0,1,40,42,271,\"\\n\\n\"]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"template\",0,1,42,50,151668,\"</think>\"]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"template\",0,1,50,52,271,\"\\n\\n\"]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"content\",1,0,5,9707]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"content\",1,5,11,1879]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"content\",1,11,12,0]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"template\",1,2,0,10,151645,\"<|im_end|>\"]#0",
+            "stage": "weight"
+          },
+          {
+            "key": "[\"template\",1,2,10,11,198,\"\\n\"]#0",
+            "stage": "supervision"
+          }
+        ]
+      }
+    ]
+  },
+  "restored": true,
+  "model": "Qwen/Qwen3-0.6B",
+  "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "weight_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+  "inputs_sha256": {
+    "prime_2492.jsonl": "3689b902b608c6341757fd74e96f7cbdecdf5ebb66f91356ebbb8770ccb1177d",
+    "prime_labels_before.jsonl": "ebe3f1f95ab7aede76f0f130d7a9e3b84c5acd73267f738d0064dd65d4d5909f",
+    "prime_labels_after.jsonl": "7ffb5e9f3647bc94cfe9718b4591f8cd12d2a0d81788e3bff5a684ae545a6569",
+    "prime_2492_evidence.json": "6a9829afeaf6cb5c105699a7b3f78e467f0e84da53b8a1484401a71eb350ebbe",
+    "prime_replay.json": "c6df7c2bfd80d0e93d49c49af670cfab1a2e6b80f051cf33ca608ddb2491cab5"
+  },
+  "python": "3.10.20",
+  "torch": "2.12.0+cpu",
+  "transformers": "4.57.1",
+  "threads": 2,
+  "num_parameters": 596049920,
+  "device": "cpu",
+  "dtype": "float32"
+}

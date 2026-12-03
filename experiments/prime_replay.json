@@ -1,0 +1,7 @@
+{
+  "assistant_prefix": "<|im_start|>assistant\n",
+  "max_length": 64,
+  "batch_size": 1,
+  "microbatch_size": 1,
+  "normalization": "token_mean"
+}

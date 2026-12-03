@@ -1,0 +1,1 @@
+{"mask":"assistant_header_eos","assistant_prefix":"<|im_start|>assistant\n","max_length":256,"batch_size":4,"microbatch_size":2,"normalization":"token_mean"}

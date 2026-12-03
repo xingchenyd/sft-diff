@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171326">
+  <meta name="description" content="SFT Diff · 从真实训练记录中，逐词比较同一对话在两次监督微调中的权重。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SFT Diff · 训练权重逐词对照">
+  <meta property="og:description" content="对齐原始对话，比较两次监督微调的词元权重、监督字段与基准结果。">
+  <meta property="og:url" content="https://xingchenyd.github.io/sft-diff/">
+  <meta property="og:image" content="https://xingchenyd.github.io/sft-diff/media/site-preview.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="810">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>SFT Diff · 训练权重逐词对照</title>
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#compare" data-i="skip">跳到词元对照</a>
+  <header class="mast">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg" width="36" height="36" alt=""><span>SFT <b>Diff</b></span></a>
+      <nav aria-label="主导航" data-ia="nav">
+        <a href="#compare" data-i="inspect">逐词对照</a>
+        <a href="#benchmark" data-i="bench">基准结果</a>
+        <a href="#reproduce" data-i="repro">复现</a>
+      </nav>
+      <div class="nav-actions"><button id="language" class="lang" type="button" aria-label="Switch to English">EN</button><a class="repo-nav" href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub<span aria-hidden="true"> ↗</span></a></div>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero">
+      <div class="wrap hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i="category">监督微调 / 训练目标</p>
+          <h1><span data-i="hero1">同一段对话，</span><strong data-i="hero2">权重变了吗？</strong></h1>
+          <p class="intro" data-i="intro">用同一个模型重放两份微调配置，从反向传播中测出原文里的每个词元在训练损失中占多少权重。</p>
+          <p id="hero-measure" class="hero-measure" hidden><span data-i="answerWeight">回答权重占比</span><strong id="share-a"></strong><span aria-hidden="true">→</span><strong id="share-b"></strong></p>
+          <div class="hero-actions"><a class="cta" href="#compare"><span data-i="inspectAction">打开词元对照</span><span aria-hidden="true">＋</span></a><a class="muted-link" href="./data/showcase.json" data-i="json">原始 JSON</a></div>
+        </div>
+        <figure class="scope" aria-labelledby="plot-heading">
+          <figcaption class="scope-caption"><span class="scope-icon" aria-hidden="true">∿</span><h2 id="plot-heading" data-i="plotTitle">逐词权重剖面</h2><span class="format">SFT / DIFF</span></figcaption>
+          <div class="plot-readout" id="plot-readout" hidden><div class="plot-selected" aria-live="polite" aria-atomic="true"><span id="plot-token"></span><span id="plot-values"></span></div><div class="plot-controls"><button id="plot-prev" type="button" aria-label="前一个词元" data-ia="prev">‹</button><button id="plot-next" type="button" aria-label="后一个词元" data-ia="next">›</button></div></div>
+          <div id="profile" class="profile" aria-hidden="true"></div>
+          <div id="profile-axis" class="profile-axis" aria-hidden="true" hidden></div>
+          <div class="scope-footer"><span><i class="dot a"></i><span id="plot-name-a">配置 A</span></span><span><i class="dot b"></i><span id="plot-name-b">配置 B</span></span><span class="plot-note" id="plot-note"></span></div>
+        </figure>
+      </div>
+    </section>
+    <div id="load-state" class="wrap load-state" role="status"><p data-i="loading">正在读取测量记录……</p></div>
+    <noscript><div class="wrap load-state"><p>交互对照需要启用 JavaScript。<a href="./data/showcase.json">读取原始 JSON / Read the raw JSON</a></p></div></noscript>
+    <div id="report" hidden>
+      <section id="compare" class="comparison wrap">
+        <div class="section-heading">
+          <div><p class="eyebrow dark" data-i="caseLabel">测量案例</p><h2 data-i="explore">逐词对照</h2></div>
+          <a class="line-link" id="case-source" hidden data-i="caseSource">案例来源 ↗</a>
+        </div>
+        <p class="case-title" id="case-title"></p>
+        <p class="subtext" id="case-description"></p>
+        <div class="inspect-box">
+          <div class="inspect-bar">
+            <div class="panel-title"><i class="live-square" aria-hidden="true"></i><h3 data-i="tokens">词元记录</h3><output id="token-count"></output></div>
+            <div class="switcher" role="group" aria-label="词元过滤" data-ia="filterLabel">
+              <button type="button" id="all" aria-pressed="true" data-i="filterAll">全部</button>
+              <button type="button" id="changed" aria-pressed="false" data-i="filterDiff">有变化</button>
+            </div>
+          </div>
+          <div class="inspect-content">
+            <div class="token-area">
+              <label id="origin-filter-wrap" class="origin-filter" hidden><span data-i="originFilter">来源字段</span><select id="origin-filter"></select></label>
+              <div id="token-list" role="group" aria-label="选择词元" data-ia="tokenList" class="token-list"></div>
+              <p id="token-empty" class="subtext" hidden></p>
+              <div class="token-key"><span><i class="key-mark changed"></i><span data-i="keyChange">权重不同</span></span><span><i class="key-mark"></i><span data-i="keySame">权重相同</span></span><span id="unknown-key" hidden><i class="key-mark unknown"></i><span data-i="keyMissing">未测定</span></span><span class="kbd-hint" data-i="keyHint">← → 切换词元</span></div>
+            </div>
+            <aside class="token-readout" aria-live="polite" aria-atomic="true">
+              <div class="detail-label"><span data-i="selection">当前词元</span><span id="detail-index" class="mono"></span></div>
+              <p id="detail-token" class="detail-token"></p>
+              <div id="detail-weights" class="detail-weights"></div>
+              <dl id="detail-attrs" class="detail-attrs"></dl>
+            </aside>
+          </div>
+        </div>
+        <div class="subheading"><h3 data-i="runTitle">运行汇总</h3><p id="restored" class="restored" hidden></p></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="运行汇总" data-ia="runTitle"><table><thead><tr><th data-i="config">配置</th><th data-i="supervised">监督词元</th><th data-i="templateTokens">模板词元</th><th data-i="answerWeight">回答权重占比</th><th data-i="loss">损失</th><th id="case-unresolved" data-i="unknownTargets" hidden>未辨识目标</th></tr></thead><tbody id="runs"></tbody></table></div>
+        <div id="case-notes" class="measurement-notes"></div>
+      </section>
+      <section id="benchmark" class="bench-section">
+        <div class="wrap bench-layout">
+          <div><p class="eyebrow" data-i="benchLabel">数据集对照</p><h2 data-i="bench">基准结果</h2>
+            <p class="dataset-name" id="dataset"></p><p class="model-name" id="model"></p>
+            <a id="data-source" class="muted-link" hidden data-i="datasetSource">数据集来源 ↗</a>
+          </div>
+          <div class="bench-results"><div class="bench-numbers" id="bench-numbers"></div>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="基准结果" data-ia="bench"><table><thead><tr><th data-i="config">配置</th><th data-i="changedRows">变化行</th><th data-i="changedTokens">变化词元</th><th data-i="maxDelta">最大差值</th><th id="bench-unknown-rows" data-i="unknownRows" hidden>未辨识行</th><th id="bench-unknown-targets" data-i="unknownTargets" hidden>未辨识目标</th></tr></thead><tbody id="bench-runs"></tbody></table></div>
+            <p id="changed-note" class="measurement-notes" data-i="extraTargets" hidden></p>
+            <p id="coverage-note" class="measurement-notes" data-i="coverage" hidden></p>
+            <div id="bench-notes" class="measurement-notes"></div>
+            <details id="bench-details" hidden><summary data-i="environment">版本与数据指纹</summary><dl id="versions"></dl></details>
+          </div>
+        </div>
+      </section>
+      <section id="reproduce" class="wrap reproduce">
+        <div class="section-heading"><div><p class="eyebrow dark">SFT Diff / CLI</p><h2 data-i="reproTitle">在本地复现</h2></div><a class="line-link" href="./data/showcase.json" data-i="json">原始 JSON</a></div>
+        <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a></p>
+        <div class="terminal"><div class="terminal-head"><span data-i="commands">复现命令</span><button id="copy" type="button" data-i="copy">复制</button></div><pre><code id="command"></code></pre></div>
+        <div id="meta-notes" class="measurement-notes"></div>
+      </section>
+    </div>
+  </main>
+  <footer><div class="wrap foot"><a class="foot-brand" href="#top">SFT Diff</a><a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a></div></footer>
+</body>
+</html>

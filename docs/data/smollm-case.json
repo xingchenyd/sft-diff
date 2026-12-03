@@ -1,0 +1,83 @@
+{
+  "title": "Assistant role header · Prime-RL #2492",
+  "description": "Local loss-path replay of the reported mask change with SmolLM2 and the upstream Hi / Hello world! regression fixture.",
+  "source_url": "https://github.com/PrimeIntellect-ai/prime-rl/issues/2492",
+  "runs": [
+    {
+      "name": "Role header included",
+      "supervised": 8,
+      "template_tokens": 5,
+      "unresolved_targets": 0,
+      "answer_weight": 0.375,
+      "loss": 2.2759008407592773
+    },
+    {
+      "name": "Role header excluded",
+      "supervised": 4,
+      "template_tokens": 1,
+      "unresolved_targets": 0,
+      "answer_weight": 0.75,
+      "loss": 4.548964023590088
+    }
+  ],
+  "tokens": [
+    {
+      "text": "<|im_start|>",
+      "role": "assistant",
+      "origin": "header",
+      "before": 0.125,
+      "after": 0.0
+    },
+    {
+      "text": "ass",
+      "role": "assistant",
+      "origin": "header",
+      "before": 0.125,
+      "after": 0.0
+    },
+    {
+      "text": "istant",
+      "role": "assistant",
+      "origin": "header",
+      "before": 0.125,
+      "after": 0.0
+    },
+    {
+      "text": "\n",
+      "role": "assistant",
+      "origin": "header",
+      "before": 0.125,
+      "after": 0.0
+    },
+    {
+      "text": "Hello",
+      "role": "assistant",
+      "origin": "content",
+      "before": 0.125,
+      "after": 0.25
+    },
+    {
+      "text": " world",
+      "role": "assistant",
+      "origin": "content",
+      "before": 0.125,
+      "after": 0.25
+    },
+    {
+      "text": "!",
+      "role": "assistant",
+      "origin": "content",
+      "before": 0.125,
+      "after": 0.25
+    },
+    {
+      "text": "<|im_end|>",
+      "role": "assistant",
+      "origin": "eos",
+      "before": 0.125,
+      "after": 0.25
+    }
+  ],
+  "restored": true,
+  "notes": "Restored means the corrected configuration matched its first run after toggling the old mask back on and fixing it again. Local tokenizer and checkpoint differ from the upstream issue."
+}
