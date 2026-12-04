@@ -41,14 +41,20 @@ def arguments():
     compare = sub.add_parser("compare", help="Replay two configurations on a shared checkpoint")
     record = sub.add_parser("record", help="Record a single configuration in this environment")
     diff = sub.add_parser("diff", help="Compare two recorded snapshots without loading model weights")
-    for command in (compare, record):
+    preflight = sub.add_parser("preflight", help="Inspect training labels using only a tokenizer")
+    for command in (compare, record, preflight):
         command.add_argument("--data", required=True, type=Path, help="JSONL conversations")
-        command.add_argument("--model", required=True, help="Hub checkpoint, local directory or tiny")
-        command.add_argument("--revision", help="Hub checkpoint and tokenizer revision")
+        command.add_argument("--model", required=True, help="Hub model, local directory or tiny")
+        command.add_argument("--revision", help="Hub repository revision")
+    for command in (compare, record):
         command.add_argument("--threads", type=int, default=4)
-    record.add_argument("--config", required=True, type=Path)
-    record.add_argument("--labels", type=Path, help="External collator labels in JSONL")
+    for command in (record, preflight):
+        command.add_argument("--config", required=True, type=Path)
+        command.add_argument("--labels", type=Path, help="External collator labels in JSONL")
     record.add_argument("--out", required=True, type=Path, help="Snapshot JSON file")
+    preflight.add_argument("--out", required=True, type=Path, help="Local preflight report directory")
+    preflight.add_argument("--fail-on-zero-targets", action="store_true",
+                           help="Exit 1 after writing the report if any conversation has no effective target")
     for command in (compare, diff):
         command.add_argument("--a", required=True, type=Path)
         command.add_argument("--b", required=True, type=Path)
@@ -102,6 +108,9 @@ def main(argv=None):
     if args.action == "diff":
         return combine(*(json.loads(p.read_text(encoding="utf-8")) for p in (args.a, args.b)),
                        args.out, args.fail_on_change, args.atol, args.rtol)
+    if args.action == "preflight":
+        from .preflight import run_preflight
+        return run_preflight(args)
     import torch
     import transformers
     if args.threads < 1:

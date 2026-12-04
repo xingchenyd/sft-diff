@@ -4,7 +4,7 @@
 
 给 SFT Diff 一个 Hugging Face 模型、一份对话和两份配置，它会生成一份可离线打开的差异报告。报告把每个词元对训练损失的实际权重标回原文。升级对话模板、调整最大长度，或修改损失的平均方式后，都可以用它检查哪些样本受了影响。
 
-[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.1.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.1.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
+[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.2.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.2.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
 
 <div>
 <a href="https://xingchenyd.github.io/sft-diff/"><picture>
@@ -15,7 +15,7 @@
 
 *Prime-RL #2492 · Qwen3-0.6B · CPU FP32。动画重放公开样例的实测记录，官网可暂停并逐词查看。* [查看静态图](docs/media/supervision-still.png) · [原始测量 JSON](docs/data/prime-measurement.json)
 
-[真实故障](#真实故障) / [本地试跑](#本地试跑) / [使用自己的数据](#带上自己的模型和对话) / [公开基准](#公开基准) / [与 Token X-ray 的区别](#与-token-x-ray-的区别)
+[真实故障](#真实故障) / [本地试跑](#本地试跑) / [免权重预检](#先做一次免权重预检) / [使用自己的数据](#带上自己的模型和对话) / [接入数据整理器](#接入真实的数据整理器) / [公开基准](#公开基准) / [与 Token X-ray 的区别](#与-token-x-ray-的区别)
 
 ## 真实故障
 
@@ -52,6 +52,20 @@ sft-diff compare --model tiny --data examples/conversations.jsonl --a examples/h
 ```
 
 打开 **`out/demo/report.html`**，展开 `short` 或 `long`。这个示例有两条对话，两条都会被标记为有变化。四个位置退出监督，另有十二个位置仍受监督但权重发生变化。取消勾选 *Show only changes and unresolved positions*，可以把没有变化的词元也显示出来。脚本或 CI 可以读取同目录的 `report.json`。[两条示例对话](examples/conversations.jsonl) · [配置 A](examples/header.json) · [配置 B](examples/baseline.json)
+
+## 先做一次免权重预检
+
+如果你最关心的是“我的回答还剩多少可以学”，可以先跑 `preflight`。这一命令只加载分词器和聊天模板；使用仓库内置的 `tiny` 时还可以离线运行。
+
+```bash
+sft-diff preflight --model tiny --data examples/preflight-demo.jsonl --config examples/preflight-demo.json --out out/preflight
+```
+
+示例里有一长一短两条订单咨询，右截断上限是 12 个词元。打开 `out/preflight/preflight.html`，展开 `long-request`，可以看到回答 “we can send the order on Monday” 落在了截断线之外。短请求保留 3 个训练目标，长请求保留 0 个。JSON 同时记录了原文位置、被监督的用户或系统正文、可识别的助手结束符状态。结束符无法对齐时，报告显示 `unobserved`。是否应该训练某段文本，取决于你想训练的任务。[打开这份预检报告](https://xingchenyd.github.io/sft-diff/example/preflight.html) · [两条演示对话](examples/preflight-demo.jsonl)
+
+用自己的数据时，将 `--model` 换成 Hub 模型名或本地分词器目录，替换 `--data` 和 `--config`。捕获了实际训练标签时可加 `--labels`。预检可以数出有效位置；要知道改变批次平均方式后某个词的损失权重变了多少，需要用下面的 `compare` 重放包含该词的完整逻辑批次。
+
+将 `--fail-on-zero-targets` 加到预检命令上，任意一条对话没有可预测目标时，进程会先写报告再返回 1。默认模式返回 0，便于检查后决定是否保留该样本。这个开关检查单份数据的覆盖情况；`compare --fail-on-change` 检查两份配置是否出现差异。
 
 ## 带上自己的模型和对话
 
@@ -112,6 +126,31 @@ sft-diff diff --a out/before.json --b out/after.json --out out/review
 
 </details>
 
+## 接入真实的数据整理器
+
+数据整理器（collator）将长度不同的样本补齐成批次，并生成训练标签。`CollatorCapture` 调用你提供的整理器，取出实际批次中的 `input_ids`、`labels` 和 `attention_mask`。逐行核对来源和填充后，它把同一个批次对象交还给调用方，成功结束后将标签写入一个新 JSONL 文件。已有训练代码可以在一次单进程、单线程、有限样本的诊断中这样接入：
+
+```python
+from sftdiff.capture import CollatorCapture
+
+with CollatorCapture("out/my-labels.jsonl") as capture:
+    for ids, features in batches:  # 一行一个稳定 ID，features 是整理前的未填充样本
+        batch = capture(collator, features, row_ids=ids)
+```
+
+仓库提供可运行的 TRL 0.24.0 示例，对照“整段都参与训练”和“只有最后一个助手回合参与训练”。后者包含这一回合的角色头。以下命令从仓库根目录运行，每次捕获请选择新的输出文件。
+
+```bash
+python -m pip install -e ".[trl]"
+python examples/capture_trl.py --include-prompt --out out/trl-full.jsonl
+python examples/capture_trl.py --out out/trl-completion.jsonl
+sft-diff compare --model tiny --data examples/conversations.jsonl --a examples/baseline.json --b examples/baseline.json --labels-a out/trl-full.jsonl --labels-b out/trl-completion.jsonl --out out/trl-diff
+```
+
+这两条演示对话的实测结果是 **22 → 16** 个有效目标，**6 个**位置退出监督，**16 个**仍受监督的位置改变权重。另有 **2 个**序列首位仅原始标签不同，单独列为 `label_only`。[捕获后的完整对照报告](https://xingchenyd.github.io/sft-diff/example/trl/report.html)
+
+用 `num_workers=0` 捕获一遍，提供可按行对应的独立对话。打包序列、行顺序无法证明、有效标签落在填充上等情况会报错。左填充后首个真实词元若受监督，去掉填充会改变它的预测前驱，捕获器会拒绝转换。可在 `preflight`、`record` 或 `compare` 中导入验证过的标签。捕获证明的是标签内容，生产训练器的损失归一化仍需要单独验证。[完整可运行示例](examples/capture_trl.py) · [TRL SFTTrainer](https://huggingface.co/docs/trl/v0.24.0/en/sft_trainer)
+
 ## 公开基准
 
 只在一个已知故障上找出不同，无法判断检查器会不会误报。于是我们又取了 **No Robots 官方测试集的前 64 条真人对话**，在同一 SmolLM2-135M-Instruct 检查点上做三组对照。逻辑批次固定为 4 条，文本从右侧截断至 256 个词元，基准配置共留下 **6,444 个训练目标**。[数据集](https://huggingface.co/datasets/HuggingFaceH4/no_robots) · [实验设置与复现命令](experiments/README.md#held-out-conversations)
@@ -128,6 +167,8 @@ sft-diff diff --a out/before.json --b out/after.json --out out/review
 
 四种配置都用有效标签数独立计算了预期系数，并与反传值逐项核对，最大绝对误差为 `3.64e-9`。公开基准使用绝对容差 `1e-7` 和相对容差 `1e-5`。它检验的是训练目标的变化，下游回答质量需要单独评测。[聚合数据与系数核验](docs/data/showcase.json)
 
+我们还在同一批样本上单独验证了免权重预检。从右侧截断到 **128、256、512** 个词元时，有效目标为零的对话分别有 **11、7、2** 条，留下 **2,815、6,444、10,124** 个有效目标。每档的 64 条结果都通过独立的 ChatML 边界计数核对。256 上限时与反向传播实验的 6,444 个有效目标一致。发布文件只包含合计值。[预检基准数据](docs/data/preflight-benchmark.json) · [复现实验](experiments/README.md#tokenizer-only-truncation-benchmark)
+
 ## 与 Token X-ray 的区别
 
 | 想解决的问题 | 适合使用 | 工具实际观察的对象 |
@@ -137,7 +178,9 @@ sft-diff diff --a out/before.json --b out/after.json --out out/review
 
 逐词分析梯度已有前作。SFT Diff 的贡献在于把**实际标签、原文位置、两次测量**放进同一份可复查的报告。它沿着「模板渲染 → 分词 → 截断 → 监督标签 → 反向传播」保留证据。报告中的 `supervision` 表示一个位置进入或退出训练目标，`weight` 表示位置仍在、损失系数改变，`unresolved` 表示该处的信号不足以判定。[测量方法与相关项目](DESIGN.md)
 
-**v0.1 的适用范围。** 支持单设备 CPU、FP32、未打包的纯文本监督微调。模型需要快速分词器、能对齐原文的对话模板，以及标准因果语言模型交叉熵。模型权重全程固定。多模态输入、样本打包、多卡通信、自定义融合损失及优化器更新均超出本版测量范围。完全饱和或无法观测的目标会保留未知状态。
+**v0.2 的适用范围。** 免权重预检支持能对齐原文的快速分词器与纯文本对话。权重实测支持单设备 CPU、FP32、未打包的标准因果语言模型交叉熵。模型参数在测量期间固定。多模态输入、样本打包、多卡通信、自定义融合损失及优化器更新均超出本版测量范围。完全饱和或无法观测的目标会保留未知状态。
+
+**CI 如何处理首位标签？** 因果模型从前一个位置预测下一个词元。保留下来的第一个位置没有前驱，即使其原始标签从 `-100` 改为自身 ID，本次损失也不会改变。v0.2 用 `label_only` 单列该事实，保留 A/B 原始标记，`--fail-on-change` 不会因此返回 1；后续位置的有效监督和权重变化仍会触发检查。v0.1 的快照可以直接重比。[首位和左截断的回归用例](tests/test_effective.py)
 
 ## 开发与许可
 

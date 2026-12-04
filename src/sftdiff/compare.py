@@ -33,10 +33,12 @@ def difference(before, after, atol, rtol=1e-5):
         return "truncate"
     if not before["retained"]:
         return "unchanged"
+    # The first retained label is dropped by the causal shift, including
+    # after left truncation (where its original position can be nonzero).
+    if before["status"] == after["status"] == "no_predecessor":
+        return "label_only" if before["supervised"] != after["supervised"] else "unchanged"
     if before["supervised"] != after["supervised"]:
         return "supervision"
-    if before["status"] == after["status"] == "no_predecessor":
-        return "unchanged"
     if (before["status"] == "no_predecessor") != (after["status"] == "no_predecessor"):
         return "causal_shift"
     if not before["supervised"] and before["status"] in {"masked", "no_targets"} and after["status"] in {"masked", "no_targets"}:
@@ -60,6 +62,7 @@ def compare_sides(rows, a, b, atol=0.0, rtol=1e-5):
         aa = {t["key"]: t for t in left["tokens"]}
         bb = {t["key"]: t for t in right["tokens"]}
         changes = []
+        label_only = []
         row_changed = row_unresolved = False
         for key in dict.fromkeys([*aa, *bb]):
             old, new = aa.get(key), bb.get(key)
@@ -67,13 +70,19 @@ def compare_sides(rows, a, b, atol=0.0, rtol=1e-5):
             summary[kind] += 1
             if old and new and old["measured_weight"] is not None and new["measured_weight"] is not None:
                 max_delta = max(max_delta, abs(old["measured_weight"] - new["measured_weight"]))
-            if kind != "unchanged":
+            if kind == "label_only":
+                label_only.append(dict(key=key, supervised_a=old["supervised"], supervised_b=new["supervised"]))
+            elif kind != "unchanged":
                 row_changed |= kind != "unresolved"
                 row_unresolved |= kind == "unresolved"
                 changes.append(dict(key=key, stage=kind))
         changed_rows += row_changed
         unresolved_rows += row_unresolved
-        diffs.append(dict(id=row["id"], changes=changes))
+        row_diff = dict(id=row["id"], changes=changes)
+        if label_only:
+            row_diff["label_only"] = label_only
+        diffs.append(row_diff)
     return dict(row_count=len(rows), changed_rows=changed_rows, unresolved_rows=unresolved_rows,
-                changed_tokens=sum(v for k, v in summary.items() if k not in {"unchanged", "unresolved"}),
+                changed_tokens=sum(v for k, v in summary.items() if k not in {"unchanged", "unresolved", "label_only"}),
+                label_only_tokens=summary["label_only"],
                 max_abs_delta=max_delta, tolerance={"absolute":atol,"relative":rtol}, stages=dict(summary), rows=diffs)

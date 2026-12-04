@@ -41,6 +41,20 @@ python experiments/benchmark.py --data .cache/experiments/no_robots_test64.jsonl
 
 The parquet SHA-256 is `60707b2636a46e37bb0c1e9ca263a18553f430317b7a53c691676d6a492fc0f2`. The prepared JSONL SHA-256 is `912479b7f1d0d2b30bea5cf87c4cb51026e39564afaac83e43a7870782bfee2b`. The repository distributes aggregate No Robots measurements. The source conversations remain in the local download cache under their dataset license.
 
+## Tokenizer-only truncation benchmark
+
+The v0.2 preflight uses the same pinned 64 conversations. Install `pyarrow` for the data fetch. These commands fetch only the tokenizer files and public data used by this check.
+
+```bash
+python experiments/fetch_public_inputs.py --only dataset --cache .cache/experiments
+python experiments/fetch_public_inputs.py --only tokenizer --cache .cache/experiments
+python experiments/benchmark_preflight.py --data .cache/experiments/no_robots_test64.jsonl --tokenizer .cache/experiments/smollm2-tokenizer --out out/preflight-benchmark
+```
+
+The script invokes the public `preflight` command at right-truncation limits 128, 256 and 512. It independently builds the pinned SmolLM2 ChatML string, checks native token IDs and counts assistant-content and EOS targets at each cutoff for every row. Zero-target counts were 11, 7 and 2; valid target totals were 2,815, 6,444 and 10,124. Keep the per-conversation reports local. Only `aggregate.json` is copied to [the published benchmark](../docs/data/preflight-benchmark.json).
+
+The [public per-row preflight example](../docs/example/preflight.html) uses the two short repository-owned fixtures. Regenerate it with `sft-diff preflight --model tiny --data examples/preflight-demo.jsonl --config examples/preflight-demo.json --out docs/example`. The TRL comparison uses the [capture example and two CLI commands in the README](../README.md#接入真实的数据整理器).
+
 ## Regenerate the figures
 
 After the two model runs above, build both the interactive site data and the README SVG from the measurements:

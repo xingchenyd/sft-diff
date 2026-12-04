@@ -1,0 +1,36 @@
+{
+  "dataset": "HuggingFaceH4/no_robots",
+  "data_revision": "e6f9a4ac5c37faeb744ba9ecf0473184d7f8105b",
+  "data_sha256": "912479b7f1d0d2b30bea5cf87c4cb51026e39564afaac83e43a7870782bfee2b",
+  "tokenizer": "HuggingFaceTB/SmolLM2-135M-Instruct",
+  "tokenizer_revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+  "mask": "assistant_content_eos",
+  "truncation_side": "right",
+  "evidence": "tokenizer_labels",
+  "runs": [
+    {
+      "max_length": 128,
+      "rows": 64,
+      "zero_target_rows": 11,
+      "valid_targets": 2815,
+      "truncated_rows": 49,
+      "oracle_rows_matched": 64
+    },
+    {
+      "max_length": 256,
+      "rows": 64,
+      "zero_target_rows": 7,
+      "valid_targets": 6444,
+      "truncated_rows": 31,
+      "oracle_rows_matched": 64
+    },
+    {
+      "max_length": 512,
+      "rows": 64,
+      "zero_target_rows": 2,
+      "valid_targets": 10124,
+      "truncated_rows": 8,
+      "oracle_rows_matched": 64
+    }
+  ]
+}

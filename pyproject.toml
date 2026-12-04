@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sft-diff"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compare the supervision that two fine-tuning configurations give the same conversations."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = ["torch>=2.6,<3", "transformers>=4.57.1,<4.58", "tokenizers>=0.22,<0.23"]
+
+[project.optional-dependencies]
+trl = ["trl==0.24.0"]
 
 [project.scripts]
 sft-diff = "sftdiff.cli:main"

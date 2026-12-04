@@ -2,6 +2,10 @@
 
 const labels = {
   zh: {
+    preTitle: "截断后还剩多少回答？", preText: "用同一分词器预检 64 条对话，只改变从右侧截断的长度。有效目标是保留下来、确实可供前一个位置预测的词元。",
+    preLimit: "长度上限", preEmpty: "有效目标为零的对话", preTargets: "可训练词元总数",
+    preMethod: "每条对话的计数均用该版本的 ChatML 消息边界独立核对。此处只读取分词器和标签；损失系数见上方的反向传播实验。",
+    preReport: "打开逐条预检示例", preCapture: "捕获实际 TRL 标签",
     skip: "跳到词元对照", nav: "主导航", inspect: "逐词对照", bench: "基准实验", repro: "复现",
     category: "监督微调差异检查器", hero1: "哪些词，", hero2: "算进了训练", heroMark: "？",
     localAction: "本地复现", proofTitle: "修订对照", assistantReply: "助手回答", revision: "选择运行", oldRun: "A · 修复前", newRun: "B · 修复后",
@@ -29,6 +33,10 @@ const labels = {
     extraTargets: "变化词元也计入了新加入监督的目标，所以可能多于参考配置的有效目标数。"
   },
   en: {
+    preTitle: "What survives truncation?", preText: "The same tokenizer processes 64 conversations at three right-truncation limits. A valid target is a retained label the previous position can predict.",
+    preLimit: "Token limit", preEmpty: "Conversations with zero targets", preTargets: "Total valid targets",
+    preMethod: "We checked each row against an independent count from the pinned ChatML message boundaries. This check reads tokenization and labels only. The experiment above measures weights by backpropagation.",
+    preReport: "Read a per-conversation preflight", preCapture: "Capture labels from TRL",
     skip: "Skip to the token comparison", nav: "Primary navigation", inspect: "Token inspector", bench: "Benchmark", repro: "Reproduce",
     category: "Supervised fine-tuning inspector", hero1: "Which tokens", hero2: "count", heroMark: "?",
     localAction: "Run locally", proofTitle: "Revision proof", assistantReply: "Assistant reply", revision: "Select a run", oldRun: "A · Before", newRun: "B · After",
@@ -675,3 +683,16 @@ async function load() {
 }
 translatedLayout();
 load();
+fetch("./data/preflight-benchmark.json").then(response => {
+  if (!response.ok) throw new Error("Preflight data unavailable");
+  return response.json();
+}).then(aggregate => {
+  const rows = aggregate.runs.map(run => {
+    const row = el("tr");
+    row.append(el("th", String(run.max_length)), el("td", run.zero_target_rows + " / " + run.rows),
+      el("td", run.valid_targets.toLocaleString("en-US")));
+    row.firstElementChild.scope = "row";
+    return row;
+  });
+  byId("pre-runs").replaceChildren(...rows);
+}).catch(() => { byId("preflight").querySelector(".table-wrap").hidden = true; });

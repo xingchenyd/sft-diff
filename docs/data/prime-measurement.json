@@ -774,6 +774,7 @@
     "changed_rows": 1,
     "unresolved_rows": 0,
     "changed_tokens": 12,
+    "label_only_tokens": 0,
     "max_abs_delta": 0.08333333716233492,
     "tolerance": {
       "absolute": 0.0,

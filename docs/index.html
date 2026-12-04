@@ -107,6 +107,15 @@
           </div>
         </div>
       </section>
+      <section id="preflight" class="wrap reproduce">
+        <div class="section-heading"><div><p class="section-kicker">SFT Diff / preflight</p><h2 data-i="preTitle">截断后还剩多少回答？</h2></div><a class="line-link" href="./data/preflight-benchmark.json" data-i="json">原始 JSON</a></div>
+        <p class="setup" data-i="preText">用同一分词器预检 64 条对话，只改变从右侧截断的长度。有效目标是保留下来、确实可供前一个位置预测的词元。</p>
+        <div class="table-wrap" role="region" tabindex="0" data-ia="preTitle" aria-label="截断后还剩多少回答？"><table>
+          <thead><tr><th scope="col" data-i="preLimit">长度上限</th><th scope="col" data-i="preEmpty">有效目标为零的对话</th><th scope="col" data-i="preTargets">可训练词元总数</th></tr></thead>
+          <tbody id="pre-runs"></tbody></table></div>
+        <p class="measurement-notes" data-i="preMethod">每条对话的计数均用该版本的 ChatML 消息边界独立核对。此处只读取分词器和标签；损失系数见上方的反向传播实验。</p>
+        <p class="repro-links"><a href="./example/preflight.html" data-i="preReport">打开逐条预检示例</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/examples/capture_trl.py" data-i="preCapture">捕获实际 TRL 标签</a></p>
+      </section>
       <section id="reproduce" class="wrap reproduce">
         <div class="section-heading"><div><p class="section-kicker">SFT Diff / CLI</p><h2 data-i="reproTitle">在本地复现</h2></div><a class="line-link" href="./data/showcase.json" data-i="json">原始 JSON</a></div>
         <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a></p>

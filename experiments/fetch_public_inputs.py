@@ -148,13 +148,16 @@ def model(cache, folder, repo, rev, files):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path(os.getenv("LOCALAPPDATA", Path.home() / ".cache")) / "sft-diff-cache")
-    parser.add_argument("--only", choices=("dataset", "model", "both", "qwen"), default="both",
-                        help="both downloads No Robots and SmolLM2; qwen downloads the separate upstream replay model")
+    parser.add_argument("--only", choices=("dataset", "model", "both", "qwen", "tokenizer"), default="both",
+                        help="both downloads No Robots and SmolLM2; tokenizer fetches just the SmolLM2 tokenizer inputs")
     args = parser.parse_args()
     args.cache.mkdir(parents=True, exist_ok=True)
     if args.only in ("dataset", "both"):
         dataset(args.cache)
     if args.only in ("model", "both"):
         model(args.cache, "smollm2-135m-instruct", MODEL_REPO, MODEL_REV, MODEL_FILES)
+    if args.only == "tokenizer":
+        files = {name: sha for name, sha in MODEL_FILES.items() if name not in ("model.safetensors", "generation_config.json")}
+        model(args.cache, "smollm2-tokenizer", MODEL_REPO, MODEL_REV, files)
     if args.only == "qwen":
         model(args.cache, "qwen3-0.6b", QWEN_REPO, QWEN_REV, QWEN_FILES)
