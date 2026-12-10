@@ -18,6 +18,9 @@ FINDINGS = {
     "truncated_mixed": "Boundary-crossing tokens removed by truncation",
     "masked_assistant_eos": "Retained assistant end token masked",
     "first_assistant_eos": "Retained assistant end token has no predecessor",
+    "supervised_tool_response": "External tool observations used as causal targets",
+    "partial_turn_loss": "Some retained assistant turns have no effective targets",
+    "missing_turn_eos": "Retained assistant turn lacks an identifiable effective EOS",
 }
 
 
@@ -35,7 +38,7 @@ def _spans(tokens, messages):
     for group in groups:
         first, last = group[0], group[-1]
         msg, start, end = first["message"], first["start"], last["end"]
-        if first["origin"] == "content":
+        if first["origin"] == "content" and not messages[msg].get("tool_calls"):
             snippet = messages[msg]["content"][start:end]
         else:
             snippet = "".join(t["text"] for t in group)
@@ -56,6 +59,7 @@ def inspect_row(source, encoded, tokenizer, imported):
     removed = [t for t in all_tokens if not t["retained"]]
     truncated_body = [t for t in removed if t["role"] == "assistant" and t["origin"] == "content"]
     prompt = [t for t in targets if t["role"] in {"user", "system"} and t["origin"] == "content"]
+    tool_targets = [t for t in targets if t.get("tool_kind") == "response"]
     mixed_targets = [t for t in targets if t["origin"] == "mixed"]
     truncated_mixed = [t for t in removed if t["origin"] == "mixed"]
 
@@ -96,9 +100,26 @@ def inspect_row(source, encoded, tokenizer, imported):
         ("truncated_assistant_content", truncated_body), ("assistant_targets_lost", lost),
         ("supervised_prompt", prompt), ("mixed_target", mixed_targets), ("truncated_mixed", truncated_mixed),
         ("masked_assistant_eos", masked_eos), ("first_assistant_eos", first_eos),
+        ("supervised_tool_response", tool_targets),
     ):
         if tokens:
             findings.append({"kind": kind, "count": len(tokens), "spans": _spans(tokens, messages)})
+    # A fully clipped or omitted turn is not evidence of an all-masked answer.
+    body, counts = {}, {}
+    for token in kept:
+        if token["role"] == "assistant" and token["origin"] == "content":
+            body.setdefault(token["message"], []).append(token)
+    for token in targets:
+        if token["role"] == "assistant":
+            index = token["message"]
+            counts[index] = counts.get(index, 0) + 1
+    partial = [i for i in body if not counts.get(i)] if any(counts.get(i) for i in body) else []
+    missing = [turn["message"] for turn in eos if len(eos) >= 2
+               and turn["message"] in body and turn["status"] != "target"]
+    for kind, indexes in (("partial_turn_loss", partial), ("missing_turn_eos", missing)):
+        if indexes:
+            findings.append({"kind": kind, "count": len(indexes), "messages": indexes,
+                             "spans": _spans([t for i in indexes for t in body[i]], messages)})
     return {
         "id": source["id"], "rendered_tokens": len(all_tokens), "retained_tokens": len(kept),
         "retained_range": [first_position, kept[-1]["position"] + 1],
@@ -107,6 +128,8 @@ def inspect_row(source, encoded, tokenizer, imported):
         "truncated_assistant_content_tokens": len(truncated_body),
         "assistant_targets_lost": None if lost is None else len(lost),
         "masked_assistant_eos": len(masked_eos),
+        "supervised_tool_response_targets": len(tool_targets),
+        "partial_turn_loss": len(partial), "missing_turn_eos": len(missing),
         "unobserved_assistant_eos": sum(turn["status"] == "unobserved" for turn in eos),
         "assistant_eos": eos, "findings": findings,
     }
@@ -130,7 +153,8 @@ def preflight(rows, tokenizer, config, labels=None):
         "unknown_pretruncation_label_rows": unknown,
     }
     for key in ("valid_targets", "supervised_prompt_targets", "unattributed_mixed_targets", "truncated_mixed_tokens", "truncated_assistant_content_tokens",
-                "masked_assistant_eos", "unobserved_assistant_eos"):
+                "masked_assistant_eos", "unobserved_assistant_eos", "supervised_tool_response_targets",
+                "partial_turn_loss", "missing_turn_eos"):
         summary[key] = sum(row[key] for row in checked)
     return {"format": "sft-diff-preflight", "schema_version": 1, "tool_version": __version__,
             "evidence": "tokenizer_labels", "label_source": "external" if labels is not None else "config",
@@ -152,6 +176,9 @@ Model weights were not loaded. Gradient weights and answer quality are unmeasure
               f"<p>Effective targets fully attributed to user or system text: {summary['supervised_prompt_targets']:,}. "
               f"Identified assistant end tokens left masked: {summary['masked_assistant_eos']:,}. "
               f"Assistant turns with no identifiable immediate end token: {summary['unobserved_assistant_eos']:,}.</p>",
+              f"<p>Supervised tool observation tokens: {summary['supervised_tool_response_targets']:,}. "
+              f"Retained turns with selective supervision loss: {summary['partial_turn_loss']:,}. "
+              f"Multi-turn responses missing effective EOS: {summary['missing_turn_eos']:,}.</p>",
               "<p>These observations depend on the intended objective. Positions count from zero and ranges exclude their right endpoint. "
               "Content character ranges refer to original messages. Template ranges are relative to the gap between messages.</p>"]
     if summary["unattributed_mixed_targets"] or summary["truncated_mixed_tokens"]:

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 
@@ -55,6 +56,9 @@ def read_rows(path):
             if not isinstance(messages, list) or not messages:
                 raise ValueError(f"{rid}: expected a nonempty messages list")
             for msg in messages:
+                if (isinstance(msg, dict) and msg.get("role") == "assistant"
+                        and msg.get("tool_calls") and msg.get("content") is None):
+                    msg["content"] = ""
                 if not isinstance(msg, dict) or not isinstance(msg.get("role"), str) or not isinstance(msg.get("content"), str):
                     raise ValueError(f"{rid}: require text role/content messages")
             rows.append({**row, "id": rid})
@@ -126,6 +130,35 @@ def _spans(messages, render, rendered):
     raise ValueError("Cannot prove source offsets for this template (content rewritten, duplicated or reordered)")
 
 
+def _traceable_calls(messages, render, rendered):
+    """Map structured ChatML calls only if the native template proves the exact bytes."""
+    traced = list(messages)
+    for i, msg in enumerate(messages):
+        if msg["role"] != "assistant" or not msg.get("tool_calls"):
+            continue
+        parts = [msg["content"]] if msg.get("content") else []
+        for item in msg["tool_calls"]:
+            call = item.get("function", item)
+            args = call["arguments"]
+            if not isinstance(args, str):
+                args = json.dumps(args, ensure_ascii=False)
+            parts.append('<tool_call>\n{"name": ' + json.dumps(call["name"], ensure_ascii=False)
+                         + ', "arguments": ' + args + '}\n</tool_call>')
+        traced[i] = {**msg, "content": "\n".join(parts), "tool_calls": []}
+    if traced != messages and render(traced) != rendered:
+        raise ValueError("Cannot prove structured tool-call offsets for this template")
+    return traced
+
+
+def _tool_ranges(message):
+    text, role = message["content"], message["role"]
+    if role == "tool":
+        return [(0, len(text), "response")]
+    kind = "call" if role == "assistant" else "response"
+    return [(match.start(), match.end(), kind) for match in
+            re.finditer(fr"<tool_{kind}>.*?</tool_{kind}>", text, re.DOTALL)]
+
+
 def encode(row, tokenizer, cfg):
     msgs = row["messages"]
     kw = dict(add_generation_prompt=False, chat_template=cfg.get("template"))
@@ -133,7 +166,8 @@ def encode(row, tokenizer, cfg):
         return tokenizer.apply_chat_template(messages, tokenize=False, **kw)
     rendered = render(msgs)
     try:
-        spans = _spans(msgs, render, rendered)
+        traced = _traceable_calls(msgs, render, rendered)
+        spans = _spans(traced, render, rendered)
     except ValueError as error:
         raise ValueError(f"{row['id']}: {error}") from error
     encoded = tokenizer(rendered, add_special_tokens=False, return_offsets_mapping=True)
@@ -144,7 +178,6 @@ def encode(row, tokenizer, cfg):
     mode = cfg["mask"]
     native_mask = None
     if mode == "template_assistant":
-        import re
         if not re.search(r"{%-?\s*generation\b", tokenizer.get_chat_template(kw["chat_template"])):
             raise ValueError("template_assistant requires Jinja generation blocks")
         result = tokenizer.apply_chat_template(msgs, tokenize=True, return_dict=True,
@@ -164,6 +197,7 @@ def encode(row, tokenizer, cfg):
         eos = tokenizer.eos_token
         if eos and rendered[b:].startswith(eos):
             extras.append((b, b + len(eos), i, "eos"))
+    tool_ranges = [_tool_ranges(msg) for msg in traced]
     tokens, occurrences = [], {}
     for pos, ((a, b), tid) in enumerate(zip(encoded["offset_mapping"], ids)):
         if b <= a:
@@ -197,6 +231,11 @@ def encode(row, tokenizer, cfg):
         tokens.append(dict(key=f"{packed_key}#{rank}", position=pos, token_id=tid, text=text,
                            origin=origin, part=part, role=role, message=msg, start=start, end=end,
                            supervised=supervised))
+        if source:
+            for left, right, kind in tool_ranges[msg]:
+                if left <= start and end <= right:
+                    tokens[-1]["tool_kind"] = kind
+                    break
     limit = cfg["max_length"]
     kept = tokens[:limit] if cfg["truncation_side"] == "right" else tokens[-limit:]
     kept_positions = {t["position"] for t in kept}

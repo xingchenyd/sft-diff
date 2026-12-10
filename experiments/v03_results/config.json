@@ -1,0 +1,12 @@
+{
+  "mask": "assistant_content_eos",
+  "assistant_prefix": null,
+  "max_length": 512,
+  "truncation_side": "right",
+  "batch_size": 2,
+  "microbatch_size": 1,
+  "normalization": "token_mean",
+  "loss_scale": 1.0,
+  "template_file": null,
+  "measure_parameter_gradients": false
+}
