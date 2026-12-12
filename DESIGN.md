@@ -1,6 +1,6 @@
 # What SFT Diff compares
 
-Version 0.2 offers a tokenizer-only preflight for a single dataset and a measured comparison of two explicit training configurations. The measured comparison uses the same causal LM weights and tokenizer on both sides. An optional collator capture supplies actual unshifted labels for either path.
+Version 0.4 offers a tokenizer-only preflight for a single dataset and a measured comparison of two explicit training configurations. The measured comparison uses the same causal LM weights and tokenizer on both sides. An optional collator capture supplies actual unshifted labels for either path.
 
 | Stage | Evidence retained | Failure or difference |
 | --- | --- | --- |
@@ -26,7 +26,15 @@ Preflight excludes the first retained position from its effective-target count. 
 
 The capture context accepts stable IDs alongside one finite pass over unpadded features in one process and thread. It verifies row correspondence, padding and ordinary causal alignment before publishing the new file. Identical token sequences within a batch make attribution ambiguous. Capture these rows in separate batches for label inspection if the collator is batch-independent. A recorded mask cannot establish how a trainer reduces its loss, computes gradients, or applies optimizer updates.
 
-Both positions in a `label_only` comparison have status `no_predecessor`. The JSON preserves both raw supervision flags. Effective change counts and CI exclude this audit-only event; old schema-1 measurement snapshots can be compared again with v0.2.
+Both positions in a `label_only` comparison have status `no_predecessor`. The JSON preserves both raw supervision flags. The first position is never predicted. In unshifted_label_mean the same raw change can affect the denominator and produce real weight changes at later positions. Only the latter count as effective differences. Old schema-1 snapshots remain readable.
+
+## v0.4 audit controls
+
+The [policy](docs/POLICY.md) is an opt-in set of inclusive limits on the chosen training configuration. Length previews reuse the tokenized source, exclude the first retained position and never extrapolate externally captured labels. Failures write both reports before returning 1.
+
+[Streaming weights](docs/SCALE.md) keep a CPU FP32 module resident only during its forward pass. The output projection supplies the differentiable logits for the native loss. This path supports local, unquantized Qwen3 and Llama safetensors, with sequential single-process execution and no parameter gradients. The regular path is unchanged.
+
+[Trainer validation](docs/TRAINER_CHECK.md) covers a single SGD step with gradient accumulation on a small seeded model. The additional normalization mode `unshifted_label_mean` counts non-ignored labels before causal shifting across the entire logical batch, including the first position. The measured targets themselves still exclude the first position. Choose this mode only for a trainer with the matching denominator.
 
 ## Weights
 
@@ -38,7 +46,7 @@ The default runs backward up to the observed logits. Set `measure_parameter_grad
 
 - Same source rows in stable order, single CPU, FP32, text-only conversations, ordinary causal cross-entropy, unpacked rows and eager Hugging Face checkpoints.
 - The CLI replays its declared settings. To trace labels prepared by another collator, supply per-row input IDs and unshifted labels. This imports the actual masking decisions. It does not execute arbitrary third-party optimizer, distributed, fused-loss or packing code.
-- Source tracing checks an instrumented render against the actual render byte-for-byte. Templates that rewrite or reorder message content without a provable match fail with an error. Custom templates, repeated messages and literal whitespace have checks. Generated tool-call objects, images, cross-document attention and arbitrary trainer callbacks are outside v0.2.
+- Source tracing checks an instrumented render against the actual render byte-for-byte. Templates that rewrite or reorder message content without a provable match fail with an error. Custom templates, repeated messages and literal whitespace have checks. Tool calls are supported when reserialization exactly matches the native template. Images, cross-document attention and arbitrary trainer callbacks are outside v0.4.
 - A changed tokenization or a shifted template gap can create an unmatched span on both sides. These count as one-sided observations. A position's earliest observable difference describes the pipeline, not a proof about model behavior. Supervision coefficients do not measure downstream accuracy.
 - Reports intentionally contain source text. Public benchmark publication contains aggregate data and a small explicitly sourced case. Keep reports for private conversations in local storage.
 

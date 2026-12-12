@@ -2,6 +2,12 @@
 
 The case tests a historical change to supervised fine-tuning. The public conversation slice tests how often deliberately different supervision rules change the training signal on held-out text. Neither experiment measures a model's task-solving accuracy.
 
+## Current experiments
+
+* [Qwen3-4B full checkpoint and 8B/32B preflight](../docs/SCALE.md) uses a pinned tool-call fixture and records each effective coefficient.
+* [Trainer gradients and one SGD update](../docs/TRAINER_CHECK.md) validates three denominator choices on seeded, synthetic inputs.
+* [Multi-turn tool-call supervision](../docs/MULTI_TURN_TOOLCALL_AUDIT.md) preserves the original 0.6B and SmolLM2 measurements.
+
 ## Reproduce the renderer masks
 
 The upstream issue was filed on May 14, 2026. The reporter associated training on role scaffolding with a loss decrease in a 50-step CI comparison using Qwen3-0.6B and Reverse-Text-SFT. Our case uses a single dialogue from the upstream regression test, “Hi” followed by “Hello world!”. [Original issue](https://github.com/PrimeIntellect-ai/prime-rl/issues/2492) · [Original run discussion](https://github.com/PrimeIntellect-ai/prime-rl/pull/2471) · [Upstream regression test](https://github.com/PrimeIntellect-ai/renderers/blob/01aeb004b8308e57f24c9ee5f9b81f6cff86fc10/tests/test_sampled_mask.py)

@@ -48,11 +48,16 @@ def arguments():
         command.add_argument("--revision", help="Hub repository revision")
     for command in (compare, record):
         command.add_argument("--threads", type=int, default=4)
+        command.add_argument("--stream-weights", action="store_true",
+                             help="Load local Qwen3/Llama safetensors by module for CPU FP32 logits replay")
     for command in (record, preflight):
         command.add_argument("--config", required=True, type=Path)
         command.add_argument("--labels", type=Path, help="External collator labels in JSONL")
     record.add_argument("--out", required=True, type=Path, help="Snapshot JSON file")
     preflight.add_argument("--out", required=True, type=Path, help="Local preflight report directory")
+    preflight.add_argument("--policy", type=Path, help="JSON file of inclusive limits for label checks")
+    preflight.add_argument("--lengths", nargs="+", type=int, metavar="N",
+                           help="Preview coverage at these lengths using the same tokenizer (without --labels)")
     preflight.add_argument("--fail-on-zero-targets", action="store_true",
                            help="Exit 1 after writing the report if any conversation has no effective target")
     for command in (compare, diff):
@@ -110,7 +115,10 @@ def main(argv=None):
                        args.out, args.fail_on_change, args.atol, args.rtol)
     if args.action == "preflight":
         from .preflight import run_preflight
-        return run_preflight(args)
+        try:
+            return run_preflight(args)
+        except (OSError, ValueError) as exc:
+            parser.error(f"preflight: {exc}")
     import torch
     import transformers
     if args.threads < 1:
@@ -122,7 +130,16 @@ def main(argv=None):
     configs = [load_config(path) for path in paths]
     tok = load_tokenizer(args.model, args.revision)
     max_length = max(c["max_length"] for c in configs)
-    model = load_model(args.model, revision=args.revision, vocab_size=len(tok), max_positions=max(512, max_length))
+    if args.stream_weights:
+        from .streaming import load_streamed_model
+        if any(c["measure_parameter_gradients"] for c in configs):
+            parser.error("--stream-weights only supports logits gradients")
+        try:
+            model = load_streamed_model(args.model)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    else:
+        model = load_model(args.model, revision=args.revision, vocab_size=len(tok), max_positions=max(512, max_length))
     limit = getattr(model.config, "max_position_embeddings", None)
     if limit and max_length > limit:
         parser.error(f"max_length {max_length} exceeds checkpoint context limit {limit}")
@@ -132,7 +149,7 @@ def main(argv=None):
     tokenizer_hash = hashlib.sha256(json.dumps(backend, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     runtime = dict(python=platform.python_version(), torch=torch.__version__, transformers=transformers.__version__,
                    device="cpu", dtype="float32", threads=args.threads, checkpoint=checkpoint_provenance(args.model, model),
-                   tokenizer_sha256=tokenizer_hash)
+                   tokenizer_sha256=tokenizer_hash, weight_loading="streamed" if args.stream_weights else "resident")
     snapshots = [snapshot(args, rows, tok, model, conf, file, runtime) for conf, file in zip(configs, labels)]
     if args.action == "record":
         args.out.parent.mkdir(parents=True, exist_ok=True)

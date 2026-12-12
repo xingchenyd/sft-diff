@@ -1,0 +1,5 @@
+{
+  "max_zero_target_ratio": 0,
+  "max_supervised_prompt_targets": 0,
+  "max_supervised_tool_response_targets": 0
+}

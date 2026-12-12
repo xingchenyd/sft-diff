@@ -27,7 +27,7 @@ def load_config(path):
         raise ValueError("Unsupported mask or truncation_side")
     if type(cfg["measure_parameter_gradients"]) is not bool:
         raise ValueError("measure_parameter_gradients must be true or false")
-    if cfg["normalization"] not in {"token_mean", "microbatch_mean"}:
+    if cfg["normalization"] not in {"token_mean", "microbatch_mean", "unshifted_label_mean"}:
         raise ValueError("Unsupported normalization")
     if cfg["mask"] == "assistant_header_eos" and not cfg["assistant_prefix"]:
         raise ValueError("assistant_header_eos requires an exact assistant_prefix")

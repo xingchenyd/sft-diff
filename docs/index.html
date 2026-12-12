@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#070c19">
-  <meta name="description" content="SFT Diff · 从真实训练记录中，逐词比较同一对话在两次监督微调中的权重。">
+  <meta name="description" content="SFT Diff v0.4.0 · 逐词比较监督微调的损失权重，检查多轮工具调用、截断和训练策略。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SFT Diff · 训练权重逐词对照">
   <meta property="og:description" content="对齐原始对话，比较两次监督微调的词元权重、监督字段与基准结果。">
@@ -15,9 +15,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <title>SFT Diff · 训练权重逐词对照</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=0.4.0">
   <noscript><style>.proof, #load-state, .hero-actions, .mast nav, #language { display: none } .static-proof img { display: block; width: 100%; height: auto }</style></noscript>
-  <script src="./app.js" defer></script>
+  <script src="./app.js?v=0.4.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#compare" data-i="skip">跳到词元对照</a>
@@ -25,7 +25,7 @@
     <div class="wrap nav">
       <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg" width="34" height="34" alt=""><span>SFT <em>Diff</em></span></a>
       <nav aria-label="主导航" data-ia="nav">
-        <a href="#compare" data-i="inspect">词元检查</a><a href="#benchmark" data-i="bench">基准实验</a><a href="#reproduce" data-i="repro">本地复现</a>
+        <a href="#compare" data-i="inspect">词元检查</a><a href="#tools" data-i="auditNav">工具调用</a><a href="#benchmark" data-i="bench">基准实验</a><a href="#reproduce" data-i="repro">本地复现</a>
       </nav>
       <div class="nav-actions"><button id="language" class="lang" type="button" aria-label="EN · Switch to English">EN</button><a class="repo-nav" href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub <span aria-hidden="true">↗</span></a></div>
     </div>
@@ -33,10 +33,11 @@
   <main id="top">
     <section class="hero wrap" aria-labelledby="hero-heading">
       <div class="hero-copy">
-        <p class="eyebrow"><i aria-hidden="true"></i><span data-i="category">监督微调差异检查器</span></p>
+        <p class="eyebrow"><i aria-hidden="true"></i><span data-i="category">监督微调差异检查器</span><a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0">v0.4.0 ↗</a></p>
         <h1 id="hero-heading"><span data-i="hero1">哪些词，</span><span data-i="hero2">算进了训练</span><em data-i="heroMark">？</em></h1>
         <p class="intro" data-i="intro">同一个模型，同一段对话。对照两份微调配置，找出哪些词元参与训练，以及每个词元在损失中占多少权重。</p>
         <div class="hero-actions"><a class="cta" href="#compare"><span data-i="inspectAction">逐词检查</span><span aria-hidden="true">↓</span></a><a class="line-link" href="#reproduce"><span data-i="localAction">本地复现</span> <span aria-hidden="true">↘</span></a></div>
+        <p class="repro-links"><a href="#scale" data-i="scaleLink">查看 Qwen3-4B 实测与 8B、32B 预检 ↓</a></p>
       </div>
       <figure class="proof" aria-labelledby="proof-heading">
         <figcaption><h2 id="proof-heading"><span class="proof-sign" aria-hidden="true">±</span><span data-i="proofTitle">修订对照</span></h2><a id="proof-source" href="https://github.com/PrimeIntellect-ai/prime-rl/issues/2492">Prime-RL #2492 ↗</a></figcaption>
@@ -92,6 +93,51 @@
         <div class="table-wrap" tabindex="0" role="region" aria-label="运行汇总" data-ia="runTitle"><table><thead><tr><th scope="col" data-i="config">配置</th><th scope="col" data-i="supervised">监督词元</th><th scope="col" data-i="templateTokens">模板词元</th><th scope="col" data-i="answerWeight">回答权重占比</th><th scope="col" data-i="loss">损失</th><th scope="col" id="case-unresolved" data-i="unknownTargets" hidden>未辨识目标</th></tr></thead><tbody id="runs"></tbody></table></div>
         <div id="case-notes" class="measurement-notes"></div>
       </section>
+      <section id="tools" class="comparison wrap">
+        <div class="section-heading">
+          <div><p class="section-kicker">Qwen3-0.6B / free_hours</p><h2 data-i="auditTitle">谁该预测空闲时段？</h2></div>
+          <a class="line-link" href="https://github.com/xingchenyd/sft-diff/blob/main/experiments/v03_results/summary.json" data-i="json">原始 JSON</a>
+        </div>
+        <p class="setup" data-i="auditPrompt">用户想订会议室。助手调用 free_hours，收到全天时段列表，再回答“周一 UTC 时间上午 9 点”。两次测量的 209 个输入词元完全相同，只有工具返回的 117 个词元改变了监督状态。</p>
+        <div class="inspect-box">
+          <div class="inspect-bar">
+            <div class="panel-title"><h3 data-i="auditWeights">损失权重占比</h3></div>
+            <div class="switcher" role="group" data-ia="auditScope" aria-label="监督范围">
+              <button type="button" id="assistant-only" aria-pressed="false" data-i="auditAssistant">只训练助手</button>
+              <button type="button" id="with-observation" aria-pressed="true" data-i="auditTool">也训练工具返回</button>
+            </div>
+          </div>
+          <div id="booking-weights" aria-live="polite" aria-atomic="true">
+            <div class="breakdown-heading"><strong id="booking-targets"></strong><span data-i="supervised">监督词元</span></div>
+            <div class="breakdown-bar" aria-hidden="true"><span class="weight"></span><span class="state"></span><span class="answer"></span><span class="other"></span></div>
+            <ul class="breakdown-key">
+              <li class="weight"><span data-i="auditCall">调用请求</span> <b></b></li>
+              <li class="state"><span data-i="auditResponse">工具返回</span> <b></b></li>
+              <li class="answer"><span data-i="auditAnswer">最终回答</span> <b></b></li>
+              <li class="other"><span data-i="auditRest">追问与结束符</span> <b></b></li>
+            </ul>
+          </div>
+        </div>
+        <p class="measurement-notes" data-i="auditNote">最终回答的 15 个词元原本占 37.50%，加入工具返回后只占 9.55%。本实验在固定模型上测量损失系数，没有训练模型或评估回答质量。</p>
+        <p class="case-title" data-i="shortTitle">标签相同，短回答为何更受重视？</p>
+        <p class="subtext" data-i="shortText">在 SmolLM2-135M-Instruct 上，两个回答分别有 3 个和 151 个有效目标。每个微批只有一条回答时，从按词元平均改为按微批平均，短回答的总权重从 1.95% 提高到 50%，单个词元的权重变为原来的 25.67 倍。</p>
+        <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/MULTI_TURN_TOOLCALL_AUDIT.md" data-i="auditMethod">查看三组实验与 TRL 标签验证 ↗</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/TRAINER_CHECK.md" data-i="trainerLink">查看 SGD 更新与梯度累积验证 ↗</a></p>
+      </section>
+      <section id="scale" class="comparison wrap">
+        <div class="section-heading">
+          <div><p class="section-kicker">SFT Diff / --stream-weights</p><h2 data-i="scaleTitle">换个模型，结果如何？</h2></div>
+          <a class="line-link" href="./data/scale-audit.json" data-i="json">原始 JSON</a>
+        </div>
+        <p class="setup" data-i="scaleText">同一条会议室对话，从只训练助手切换到额外训练工具返回。Qwen3-4B 逐层读入权重，完成 36 层前向计算，再从损失反传到输出 logits。两次测量的词元系数与理论值最大绝对误差小于 1.58 × 10⁻⁹。</p>
+        <div class="table-wrap" tabindex="0" role="region" data-ia="scaleTitle" aria-label="模型规模对照" hidden>
+          <table>
+            <thead><tr><th scope="col" data-i="model">模型</th><th scope="col" data-i="scaleMethod">验证方式</th><th scope="col" data-i="scaleTargets">有效目标数</th><th scope="col" data-i="scaleAnswer">最终回答权重</th></tr></thead>
+            <tbody id="scale-runs"></tbody>
+          </table>
+        </div>
+        <p class="measurement-notes" data-i="scaleNote">只有加载模型并执行反向传播，才能实测损失权重。分词器预检仅验证输入、模板与监督标签。表中横线表示未测量。</p>
+        <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/SCALE.md" data-i="scaleGuide">查看检查点与复现步骤 ↗</a><a href="./example/booking/report.html" data-i="bookingReport">查看 4B 逐词报告 ↗</a></p>
+      </section>
       <section id="benchmark" class="bench-section">
         <div class="wrap bench-layout">
           <div><p class="section-kicker" data-i="benchLabel">验证与对照</p><h2 data-i="bench">基准结果</h2>
@@ -115,11 +161,21 @@
           <tbody id="pre-runs"></tbody></table></div>
         <p class="measurement-notes" data-i="preMethod">每条对话的计数均用该版本的 ChatML 消息边界独立核对。此处只读取分词器和标签；损失系数见上方的反向传播实验。</p>
         <p class="repro-links"><a href="./example/preflight.html" data-i="preReport">打开逐条预检示例</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/examples/capture_trl.py" data-i="preCapture">捕获实际 TRL 标签</a></p>
+        <p class="case-title" data-i="policyTitle">训练前，按自己的规则检查</p>
+        <p class="subtext" data-i="policyText">用 JSON 策略限制零目标样本比例，检查工具返回、用户输入、助手轮次和结束符的监督状态。用一次预检比较多个长度上限。</p>
+        <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/POLICY.md" data-i="policyLink">了解训练策略与退出码 ↗</a></p>
       </section>
       <section id="reproduce" class="wrap reproduce">
         <div class="section-heading"><div><p class="section-kicker">SFT Diff / CLI</p><h2 data-i="reproTitle">在本地复现</h2></div><a class="line-link" href="./data/showcase.json" data-i="json">原始 JSON</a></div>
-        <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a></p>
+        <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a> · <a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0" data-i="download">下载 v0.4.0 ↗</a></p>
+        <div class="switcher cli-options" role="group" data-ia="commands" aria-label="复现命令">
+          <button type="button" id="cmd-prime" aria-pressed="true">Prime-RL #2492</button>
+          <button type="button" id="cmd-policy" aria-pressed="false" data-i="policyCmd">离线策略预检</button>
+          <button type="button" id="cmd-scale" aria-pressed="false" data-i="scaleCmd">模型规模对照</button>
+        </div>
         <div class="terminal"><div class="terminal-head"><span data-i="commands">复现命令</span><button id="copy" type="button" data-i="copy">复制</button></div><pre><code id="command"></code></pre></div>
+        <p id="policy-exit" class="measurement-notes" hidden data-i="policyExit">这个示例故意触发检查。长度上限为 12 时，一条对话没有有效目标。报告写入 out/policy 后返回退出码 1。</p>
+        <p id="scale-download" class="measurement-notes" hidden data-i="scaleDownload">初次运行需下载约 8.1 GB 的固定版本文件。结果写入 out/scale-audit.json。</p>
         <p class="repro-links"><a href="./example/report.html" data-i="realReport">打开本次 CLI 报告 ↗</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/experiments/README.md" data-i="experimentGuide">实验复现指南 ↗</a><a href="./data/prime-measurement.json" data-i="rawRuns">查看四次运行记录 ↗</a></p><div id="meta-notes" class="measurement-notes"></div>
       </section>
     </div>

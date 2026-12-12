@@ -4,7 +4,16 @@
 
 给 SFT Diff 一个 Hugging Face 模型、一份对话和两份配置，它会生成一份可离线打开的差异报告。报告把每个词元对训练损失的实际权重标回原文。升级对话模板、调整最大长度，或修改损失的平均方式后，都可以用它检查哪些样本受了影响。
 
-[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.2.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.2.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
+[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.4.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
+
+## v0.4.0 · 同一条对话，模型该预测工具返回的时段吗？
+
+用户要订会议室。助手追问日期、调用日历工具，再从返回的时段中选出周一上午九点。两份配置让 Qwen3-4B 读到完全相同的 209 个词元。把日历返回内容也计入损失后，训练目标从 40 增至 157，最终回答正文的权重从 **37.50% 降到 9.55%**。这条合成对话在完整检查点上进行了两次前向和原生损失反传，未更新模型参数。[打开 4B 逐词对照报告](https://xingchenyd.github.io/sft-diff/example/booking/report.html)
+
+* [模型规模与逐模块加载](docs/SCALE.md) 支持本地 Qwen3、Llama 的 `--stream-weights`。4B 已完整回放，8B、32B 已核对分词器和标签。
+* [训练策略检查](docs/POLICY.md) 用 `--policy` 选择九种检查阈值，用 `--lengths` 一次分词预览多个截断长度。
+* [实际 Trainer 单步验证](docs/TRAINER_CHECK.md) 在固定的小型 Llama 上复现了短回答每词权重放大 25.67 倍，以及首位标签影响整批分母的现象。
+* [多轮工具调用审计](docs/MULTI_TURN_TOOLCALL_AUDIT.md) 单独列出工具返回被监督、部分助手轮次丢失监督、结束符异常等情况。
 
 <div>
 <a href="https://xingchenyd.github.io/sft-diff/"><picture>
@@ -55,6 +64,12 @@ sft-diff compare --model tiny --data examples/conversations.jsonl --a examples/h
 
 ## 先做一次免权重预检
 
+要在 CI 里执行项目自己的训练规则，可以先试下方用例。按演示配置有一条订单请求没留下训练目标，程序会先生成报告再返回 1。将配置换成 `examples/baseline.json` 即可看通过路径。长度预览只做对比，策略判定使用配置文件中的实际长度。
+
+```bash
+sft-diff preflight --model tiny --data examples/preflight-demo.jsonl --config examples/preflight-demo.json --policy examples/policy-assistant-only.json --lengths 8 12 32 --out out/policy
+```
+
 如果你最关心的是“我的回答还剩多少可以学”，可以先跑 `preflight`。这一命令只加载分词器和聊天模板；使用仓库内置的 `tiny` 时还可以离线运行。
 
 ```bash
@@ -95,7 +110,7 @@ sft-diff compare --model HuggingFaceTB/SmolLM2-135M-Instruct --revision 12fd25f7
 | `template_file` | 可选的 Jinja 模板，路径相对配置文件。省略时使用模型的对话模板。 |
 | `max_length`、`truncation_side` | 控制长度上限及左、右截断（`left` / `right`）。报告保留截掉的位置。 |
 | `batch_size`、`microbatch_size` | 指定一个逻辑批次有几条对话，以及拆成多大的小批次。每个逻辑批次单独计算损失。 |
-| `normalization`、`loss_scale` | `token_mean` 对有效词元取平均，`microbatch_mean` 先分别取平均，再对非空小批次取平均。`loss_scale` 对整个目标乘以正数。 |
+| `normalization`、`loss_scale` | `token_mean` 按有效目标平均，`microbatch_mean` 让非空微批次等权，`unshifted_label_mean` 使用因果移位前的非忽略标签数作分母。`loss_scale` 对整个目标乘以正数。 |
 | `measure_parameter_gradients` | 默认在模型输出的 logits 处结束反传。设为 `true` 时，还会记录每个逻辑批次的参数梯度 L2 范数。 |
 
 跨越模板与原文边界的词元标记为 `mixed`。按正文选择的内置掩码只接纳完全落在正文之内的词元。要复现特定训练框架的选择，可以导入它实际产生的标签。
@@ -178,9 +193,9 @@ sft-diff compare --model tiny --data examples/conversations.jsonl --a examples/b
 
 逐词分析梯度已有前作。SFT Diff 的贡献在于把**实际标签、原文位置、两次测量**放进同一份可复查的报告。它沿着「模板渲染 → 分词 → 截断 → 监督标签 → 反向传播」保留证据。报告中的 `supervision` 表示一个位置进入或退出训练目标，`weight` 表示位置仍在、损失系数改变，`unresolved` 表示该处的信号不足以判定。[测量方法与相关项目](DESIGN.md)
 
-**v0.2 的适用范围。** 免权重预检支持能对齐原文的快速分词器与纯文本对话。权重实测支持单设备 CPU、FP32、未打包的标准因果语言模型交叉熵。模型参数在测量期间固定。多模态输入、样本打包、多卡通信、自定义融合损失及优化器更新均超出本版测量范围。完全饱和或无法观测的目标会保留未知状态。
+**v0.4 的适用范围。** 预检支持快速分词器、文本对话和能与原生模板逐字对齐的结构化工具调用。主程序测量单设备 CPU、FP32、未打包的标准因果语言模型交叉熵。测量期间参数固定。多模态、样本打包、多卡通信和自定义融合损失仍超出范围。独立的 Trainer 实验做了真实单步更新。完全饱和或无法观测的目标会保留未知状态。
 
-**CI 如何处理首位标签？** 因果模型从前一个位置预测下一个词元。保留下来的第一个位置没有前驱，即使其原始标签从 `-100` 改为自身 ID，本次损失也不会改变。v0.2 用 `label_only` 单列该事实，保留 A/B 原始标记，`--fail-on-change` 不会因此返回 1；后续位置的有效监督和权重变化仍会触发检查。v0.1 的快照可以直接重比。[首位和左截断的回归用例](tests/test_effective.py)
+**CI 如何处理首位标签？** 首个保留位置没有前驱，原始标签变化单列为 `label_only`。默认按有效目标平均时，单独的首位差异不会让检查失败。如果训练器在移位前统计分母，改用 `unshifted_label_mean`。此时后续位置权重变化会触发 `--fail-on-change`。参见[首位和左截断回归](tests/test_effective.py)与[真实训练器对照](docs/TRAINER_CHECK.md)。
 
 ## 开发与许可
 

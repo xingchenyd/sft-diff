@@ -41,6 +41,18 @@ class MeasureTest(unittest.TestCase):
         self.assertAlmostEqual(scaled["summary"]["absolute_weight_sum"], 3.0, places=5)
         self.assertAlmostEqual(scaled["steps"][0]["gradient_l2"], 3*by_token["steps"][0]["gradient_l2"], places=5)
 
+    def test_unshifted_label_denominator_is_not_a_target_count(self):
+        rows = [encoded("first", [1, 3], [1, -100]), encoded("second", [1, 2, 3]),
+                encoded("empty", [1, 3], [-100, -100])]
+        for size in (1, 2):
+            by_label = measure(rows, self.model, {"batch_size": 2, "microbatch_size": size,
+                                                  "normalization": "unshifted_label_mean"})
+            self.assertEqual([s["unshifted_denominator"] for s in by_label["steps"]], [4, 0])
+            self.assertEqual(by_label["summary"]["valid_targets"], 2)
+            self.assertAlmostEqual(by_label["summary"]["absolute_weight_sum"], 0.5)
+            self.assertEqual(by_label["rows"][0]["tokens"][0]["status"], "no_predecessor")
+            self.assertAlmostEqual(by_label["rows"][1]["tokens"][1]["measured_weight"], 0.25)
+
     def test_ignored_tokens_empty_groups_and_partial_last_step(self):
         rows = [encoded("no-labels", [1, 2], [-100, -100]),
                 encoded("two-active", [1, 5, 4, 2], [1, 5, -100, 2]),

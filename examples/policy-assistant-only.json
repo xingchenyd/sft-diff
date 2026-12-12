@@ -1,0 +1,10 @@
+{
+  "max_zero_target_ratio": 0,
+  "max_supervised_prompt_targets": 0,
+  "max_supervised_tool_response_targets": 0,
+  "max_partial_turn_loss": 0,
+  "max_missing_turn_eos": 0,
+  "max_masked_assistant_eos": 0,
+  "max_unobserved_assistant_eos": 0,
+  "max_unattributed_mixed_targets": 0
+}

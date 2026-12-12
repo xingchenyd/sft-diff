@@ -197,7 +197,9 @@ def measure(rows, model, config=None):
 
     token_mean weights each native microbatch mean by its nonignored targets. In
     microbatch_mean each nonempty microbatch gets one equal share. Empty groups
-    have no native CE mean and are recorded without a backward call. loss_scale
+    have no native CE mean and are recorded without a backward call.
+    unshifted_label_mean counts all nonignored labels across the logical batch
+    before the causal shift, as in Trainer paths using that denominator. loss_scale
     is an intentional multiplier on the objective, not an AMP scale.
     """
     import torch
@@ -209,14 +211,17 @@ def measure(rows, model, config=None):
     batch_size = _positive_integer(cfg.get("batch_size", len(rows)), "batch_size")
     micro_size = _positive_integer(cfg.get("microbatch_size", 1), "microbatch_size")
     normalization = cfg.get("normalization", "token_mean")
-    if normalization not in ("token_mean", "microbatch_mean"):
-        raise ValueError("normalization must be token_mean or microbatch_mean")
+    if normalization not in ("token_mean", "microbatch_mean", "unshifted_label_mean"):
+        raise ValueError("normalization must be token_mean, microbatch_mean or unshifted_label_mean")
     scale = float(cfg.get("loss_scale", 1.0))
     if not math.isfinite(scale) or scale < 0:
         raise ValueError("loss_scale must be finite and nonnegative")
     if torch.is_inference_mode_enabled():
         raise ValueError("cannot measure inside torch.inference_mode")
-    if any(p.device.type != "cpu" or (p.is_floating_point() and p.dtype != torch.float32)
+    streamed = getattr(model, "_sftdiff_streamed", False)
+    if streamed and cfg.get("measure_parameter_gradients", True):
+        raise ValueError("Streamed weights support logits gradients only, set measure_parameter_gradients=false")
+    if any(p.device.type != ("meta" if streamed else "cpu") or (p.is_floating_point() and p.dtype != torch.float32)
            for p in model.parameters()):
         raise ValueError("measurement supports CPU FP32 model parameters")
 
@@ -230,6 +235,9 @@ def measure(rows, model, config=None):
             slices = [(i, min(i+micro_size, end)) for i in range(start, end, micro_size)]
             targets = [sum(target_counts[i:j]) for i, j in slices]
             total, nonempty = sum(targets), sum(n > 0 for n in targets)
+            denominator = total
+            if normalization == "unshifted_label_mean":
+                denominator += sum(row["labels"][0] != -100 for row in rows[start:end])
             model.zero_grad(set_to_none=True)
             microbatches = []
             step_loss = 0.0
@@ -240,7 +248,7 @@ def measure(rows, model, config=None):
                             rec["status"] = "no_targets"
                     microbatches.append({"valid_targets": 0, "status": "no_targets"})
                     continue
-                factor = scale * (count / total if normalization == "token_mean" else 1 / nonempty)
+                factor = scale * (1 / nonempty if normalization == "microbatch_mean" else count / denominator)
                 native, scaled_value, status = _backward_microbatch(
                     model, rows[i:j], reports[i:j], factor, count, collect_parameters
                 )
@@ -265,6 +273,8 @@ def measure(rows, model, config=None):
                           "valid_targets": total, "unresolved_count": total - counts.get("measured", 0),
                           "status_counts": counts, "gradient_l2": gradient_l2,
                           "loss": step_loss if nonempty else None, "microbatches": microbatches})
+            if normalization == "unshifted_label_mean":
+                steps[-1]["unshifted_denominator"] = denominator
     counts, weight_sum = _counts(reports)
     return {"rows": reports, "steps": steps,
             "summary": {"absolute_weight_sum": weight_sum, "valid_targets": sum(target_counts),

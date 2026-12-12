@@ -2,6 +2,23 @@
 
 const labels = {
   zh: {
+    scaleLink: "查看 Qwen3-4B 实测与 8B、32B 预检 ↓", scaleTitle: "换个模型，结果如何？",
+    scaleText: "同一条会议室对话，从只训练助手切换到额外训练工具返回。Qwen3-4B 逐层读入权重，完成 36 层前向计算，再从损失反传到输出 logits。两次测量的词元系数与理论值最大绝对误差小于 1.58 × 10⁻⁹。",
+    trainerLink: "查看 SGD 更新与梯度累积验证 ↗", download: "下载 v0.4.0 ↗",
+    scaleMethod: "验证方式", scaleTargets: "有效目标数", scaleAnswer: "最终回答权重",
+    scaleMeasured: "完整前向，反传至 logits", scalePreflight: "仅分词器预检",
+    scaleNote: "只有加载模型并执行反向传播，才能实测损失权重。分词器预检仅验证输入、模板与监督标签。表中横线表示未测量。",
+    bookingReport: "查看 4B 逐词报告 ↗", scaleGuide: "查看检查点与复现步骤 ↗", scaleCmd: "模型规模对照", scaleDownload: "初次运行需下载约 8.1 GB 的固定版本文件。结果写入 out/scale-audit.json。",
+    auditNav: "工具调用", auditTitle: "谁该预测空闲时段？",
+    auditPrompt: "用户想订会议室。助手调用 free_hours，收到全天时段列表，再回答“周一 UTC 时间上午 9 点”。两次测量的 209 个输入词元完全相同，只有工具返回的 117 个词元改变了监督状态。",
+    auditScope: "监督范围", auditWeights: "损失权重占比", auditAssistant: "只训练助手", auditTool: "也训练工具返回",
+    auditCall: "调用请求", auditResponse: "工具返回", auditAnswer: "最终回答", auditRest: "追问与结束符",
+    auditNote: "最终回答的 15 个词元原本占 37.50%，加入工具返回后只占 9.55%。本实验在固定模型上测量损失系数，没有训练模型或评估回答质量。",
+    shortTitle: "标签相同，短回答为何更受重视？",
+    shortText: "在 SmolLM2-135M-Instruct 上，两个回答分别有 3 个和 151 个有效目标。每个微批只有一条回答时，从按词元平均改为按微批平均，短回答的总权重从 1.95% 提高到 50%，单个词元的权重变为原来的 25.67 倍。",
+    auditMethod: "查看三组实验与 TRL 标签验证 ↗",
+    policyTitle: "训练前，按自己的规则检查", policyText: "用 JSON 策略限制零目标样本比例，检查工具返回、用户输入、助手轮次和结束符的监督状态。用一次预检比较多个长度上限。",
+    policyLink: "了解训练策略与退出码 ↗", policyCmd: "离线策略预检", policyExit: "这个示例故意触发检查。长度上限为 12 时，一条对话没有有效目标。报告写入 out/policy 后返回退出码 1。",
     preTitle: "截断后还剩多少回答？", preText: "用同一分词器预检 64 条对话，只改变从右侧截断的长度。有效目标是保留下来、确实可供前一个位置预测的词元。",
     preLimit: "长度上限", preEmpty: "有效目标为零的对话", preTargets: "可训练词元总数",
     preMethod: "每条对话的计数均用该版本的 ChatML 消息边界独立核对。此处只读取分词器和标签；损失系数见上方的反向传播实验。",
@@ -33,6 +50,23 @@ const labels = {
     extraTargets: "变化词元也计入了新加入监督的目标，所以可能多于参考配置的有效目标数。"
   },
   en: {
+    scaleLink: "Qwen3-4B replay and 8B / 32B preflight ↓", scaleTitle: "What changes with model size?",
+    scaleText: "Replay the same booking conversation with assistant labels alone, then include tool results. Qwen3-4B loaded weights one layer at a time, ran all 36 layers and backpropagated the loss to the output logits. The maximum absolute error against expected token weights stayed below 1.58 × 10⁻⁹.",
+    trainerLink: "SGD and gradient accumulation checks ↗", download: "Download v0.4.0 ↗",
+    scaleMethod: "Evidence", scaleTargets: "Valid targets", scaleAnswer: "Final answer weight",
+    scaleMeasured: "Full forward, backward to logits", scalePreflight: "Tokenizer only",
+    scaleNote: "Only the backward pass measures loss weights. Tokenizer checks cover input IDs, templates and labels. A dash means the weight was not measured.",
+    bookingReport: "Explore the 4B token report ↗", scaleGuide: "Checkpoints and reproduction guide ↗", scaleCmd: "Model sizes", scaleDownload: "The first run downloads about 8.1 GB of pinned files. Results are saved in out/scale-audit.json.",
+    auditNav: "Tool calls", auditTitle: "Who predicts the free slots?",
+    auditPrompt: "A user needs a meeting room. The assistant calls free_hours, reads the schedule and answers “Monday at 09:00 UTC.” Both runs see the same 209 input tokens. Only the labels on the 117 tokens from the tool change.",
+    auditScope: "Supervision scope", auditWeights: "Share of loss weight", auditAssistant: "Assistant only", auditTool: "Include tool result",
+    auditCall: "Tool call", auditResponse: "Tool result", auditAnswer: "Final answer", auditRest: "Follow-up and end markers",
+    auditNote: "The 15 final answer tokens receive 37.50% of the loss weight initially and 9.55% when tool results count. This replay measures loss coefficients on fixed weights. It does not train the model or evaluate answer quality.",
+    shortTitle: "Same labels, more weight for short answers",
+    shortText: "On SmolLM2-135M-Instruct, two replies have 3 and 151 valid targets. With one reply per microbatch, averaging the two microbatch means raises the short reply’s share from 1.95% to 50%. Its tokens receive 25.67 times their previous weight.",
+    auditMethod: "Explore all three experiments and the TRL label check ↗",
+    policyTitle: "Check your training rules before a run", policyText: "Set a threshold for rows without targets. Check supervision on tool results, user prompts, assistant turns and end markers. Compare several length limits in one preflight.",
+    policyLink: "Policy guide and exit codes ↗", policyCmd: "Offline policy check", policyExit: "This example deliberately fails the policy. At the configured limit of 12 tokens, one row has no valid targets. The CLI writes reports to out/policy and exits with code 1.",
     preTitle: "What survives truncation?", preText: "The same tokenizer processes 64 conversations at three right-truncation limits. A valid target is a retained label the previous position can predict.",
     preLimit: "Token limit", preEmpty: "Conversations with zero targets", preTargets: "Total valid targets",
     preMethod: "We checked each row against an independent count from the pinned ChatML message boundaries. This check reads tokenization and labels only. The experiment above measures weights by backpropagation.",
@@ -93,6 +127,8 @@ let selected = -1;
 let filterMode = "all";
 let originFilter = "";
 let copyTimer;
+let commandMode = "prime";
+let scaleData = null;
 let activeRun = 1;
 let playbackTimer = null;
 let playbackPhase = null;
@@ -149,6 +185,7 @@ function translatedLayout() {
   document.querySelectorAll("[data-ia]").forEach(node => { node.setAttribute("aria-label", tr(node.dataset.ia)); });
   byId("language").textContent = lang === "en" ? "中文" : "EN";
   byId("language").setAttribute("aria-label", lang === "en" ? "中文 · 切换为中文" : "EN · Switch to English");
+  renderScaleAudit();
   render();
 }
 function currentTokens() {
@@ -500,6 +537,63 @@ function renderInspector() {
   }
   renderProof();
 }
+function renderCommand() {
+  if (!data) return;
+  const original = Array.isArray(data.reproduce) ? data.reproduce.join("\n") : display(data.reproduce);
+  const commands = {
+    prime: original,
+    policy: "sft-diff preflight --model tiny --data examples/preflight-demo.jsonl --config examples/preflight-demo.json --policy examples/policy-assistant-only.json --lengths 8 12 32 --out out/policy",
+    scale: "python experiments/audit_scale.py --models out/models --download"
+  };
+  const command = commands[commandMode];
+  for (const key of Object.keys(commands)) byId("cmd-" + key).setAttribute("aria-pressed", String(commandMode === key));
+  byId("policy-exit").hidden = commandMode !== "policy";
+  byId("scale-download").hidden = commandMode !== "scale";
+  byId("command").textContent = command || tr("noCommands");
+  byId("copy").disabled = !command;
+  byId("copy").textContent = tr("copy");
+}
+
+// Qwen3 booking replay, experiments/v03_results/a_*.json. All effective targets
+// have the same coefficient, so the count ratios match the measured shares.
+function renderBooking(includeTool) {
+  const targets = [19, includeTool ? 117 : 0, 15, 6];
+  const total = targets.reduce((acc, n) => acc + n, 0);
+  byId("assistant-only").setAttribute("aria-pressed", String(!includeTool));
+  byId("with-observation").setAttribute("aria-pressed", String(includeTool));
+  byId("booking-targets").textContent = String(total);
+  const panel = byId("booking-weights");
+  panel.querySelectorAll(".breakdown-bar span").forEach((node, i) => {
+    node.style.flexGrow = targets[i];
+  });
+  panel.querySelectorAll(".breakdown-key b").forEach((node, i) => {
+    node.textContent = (targets[i] * 100 / total).toFixed(2) + "%";
+  });
+}
+byId("assistant-only").addEventListener("click", () => renderBooking(false));
+byId("with-observation").addEventListener("click", () => renderBooking(true));
+for (const mode of ["prime", "policy", "scale"]) {
+  byId("cmd-" + mode).addEventListener("click", () => { commandMode = mode; renderCommand(); });
+}
+renderBooking(true);
+
+function renderScaleAudit() {
+  if (!scaleData) return;
+  const rows = Object.entries(scaleData.checkpoints).map(([name, item]) => {
+    const row = el("tr");
+    const sides = ["assistant_only", "include_observation"];
+    const measured = item.evidence === "streamed_logits_backward";
+    const targetCounts = sides.map(side => count(item.preflight[side].valid_targets));
+    const answers = measured ? sides.map(side => percent(item.measurements[side].sections.answer.weight)) : [];
+    row.append(el("th", name), el("td", tr(measured ? "scaleMeasured" : "scalePreflight")),
+      el("td", targetCounts.join(" → ")), el("td", answers.join(" → ") || tr("none")));
+    row.firstElementChild.scope = "row";
+    return row;
+  });
+  byId("scale-runs").replaceChildren(...rows);
+  byId("scale-runs").closest(".table-wrap").hidden = false;
+}
+
 function render() {
   const state = byId("load-state");
   state.hidden = loadStatus === "ready";
@@ -562,9 +656,7 @@ function render() {
     .filter(([,value]) => value !== null && value !== undefined && value !== "")
     .forEach(([label,value]) => versions.append(el("dt",label), el("dd",String(value))));
   byId("bench-details").hidden = !versions.children.length;
-  const command = Array.isArray(data.reproduce) ? data.reproduce.join("\n") : display(data.reproduce);
-  byId("command").textContent = command || tr("noCommands");
-  byId("copy").disabled = !command;
+  renderCommand();
 }
 function select(index, focus) {
   selected = index;
@@ -683,6 +775,16 @@ async function load() {
 }
 translatedLayout();
 load();
+fetch("./data/scale-audit.json").then(response => {
+  if (!response.ok) throw new Error("Missing model evidence");
+  return response.json();
+}).then(aggregate => {
+  scaleData = aggregate;
+  renderScaleAudit();
+}).catch(() => {
+  scaleData = null;
+  byId("scale").querySelector(".table-wrap").hidden = true;
+});
 fetch("./data/preflight-benchmark.json").then(response => {
   if (!response.ok) throw new Error("Preflight data unavailable");
   return response.json();

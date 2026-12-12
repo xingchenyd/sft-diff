@@ -1,4 +1,5 @@
 """Inspect the effective causal labels of one unpacked text configuration."""
+from bisect import bisect_left, bisect_right
 import hashlib
 import html
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 from . import __version__
 from .encoding import encode, load_config, load_tokenizer, read_rows
 from .import_labels import apply_labels
+from .policy import RULES, evaluate_policy, load_policy
 
 
 FINDINGS = {
@@ -135,10 +137,46 @@ def inspect_row(source, encoded, tokenizer, imported):
     }
 
 
-def preflight(rows, tokenizer, config, labels=None):
+def _coverage(sweep, sequence, side):
+    """Count targets at each length from one full tokenization, before any external masks."""
+    tokens = sequence["all_tokens"]
+    size = len(tokens)
+    positions = [t["position"] for t in tokens if t["supervised"] and t["position"] > 0]
+    for run in sweep:
+        limit = run["max_length"]
+        if side == "right":
+            count = bisect_left(positions, limit)
+        else:
+            # The first retained position has no causal predecessor, even when labelled.
+            count = len(positions) - bisect_right(positions, size - limit)
+        run["rows"] += 1
+        run["truncated_rows"] += int(size > limit)
+        run["zero_target_rows"] += int(count == 0)
+        run["valid_targets"] += count
+
+
+def _preview_lengths(lengths, labels):
+    if lengths is None:
+        return []
+    if labels is not None:
+        raise ValueError("--lengths cannot be combined with --labels: exported labels cover one retained span")
+    values = list(lengths)
+    if not values or any(type(n) is not int or n < 1 for n in values):
+        raise ValueError("--lengths requires positive integers")
+    return sorted(set(values))
+
+
+def preflight(rows, tokenizer, config, labels=None, *, lengths=None):
+    sweep = [dict(max_length=n, rows=0, truncated_rows=0, zero_target_rows=0, valid_targets=0)
+             for n in _preview_lengths(lengths, labels)]
     export = None
     if labels is None:
-        checked = [inspect_row(row, encode(row, tokenizer, config), tokenizer, imported=False) for row in rows]
+        checked = []
+        for row in rows:
+            sequence = encode(row, tokenizer, config)
+            if sweep:
+                _coverage(sweep, sequence, config["truncation_side"])
+            checked.append(inspect_row(row, sequence, tokenizer, imported=False))
     else:
         rows = list(rows)
         encoded = [encode(row, tokenizer, config) for row in rows]
@@ -156,9 +194,50 @@ def preflight(rows, tokenizer, config, labels=None):
                 "masked_assistant_eos", "unobserved_assistant_eos", "supervised_tool_response_targets",
                 "partial_turn_loss", "missing_turn_eos"):
         summary[key] = sum(row[key] for row in checked)
-    return {"format": "sft-diff-preflight", "schema_version": 1, "tool_version": __version__,
-            "evidence": "tokenizer_labels", "label_source": "external" if labels is not None else "config",
-            "imported_labels": export, "summary": summary, "rows": checked}
+    report = {"format": "sft-diff-preflight", "schema_version": 1, "tool_version": __version__,
+              "evidence": "tokenizer_labels", "label_source": "external" if labels is not None else "config",
+              "imported_labels": export, "summary": summary, "rows": checked}
+    if sweep:
+        if not checked:
+            raise ValueError("cannot preview lengths without conversations")
+        for run in sweep:
+            run["zero_target_ratio"] = run["zero_target_rows"] / run["rows"]
+        report["length_sweep"] = sweep
+    return report
+
+
+def _checks_html(report):
+    """Keep the decision visible before the conversation details, even on small screens."""
+    blocks = []
+    config = report.get("metadata", {}).get("config")
+    if config and ("policy" in report or "length_sweep" in report):
+        blocks.append(f'<p>Configured length: {config["max_length"]:,} · '
+                      f'truncation side: {html.escape(config["truncation_side"])} · '
+                      f'labels: {html.escape(report["label_source"])}.</p>')
+    if "policy" in report:
+        gate = report["policy"]
+        status = "passed" if gate["passed"] else "failed"
+        blocks.append(f'<section class="{status}"><h2>Policy {status}</h2><ul>')
+        for item in gate["checks"]:
+            result = "PASS" if item["passed"] else "FAIL"
+            rule = item["rule"]
+            blocks.append(f'<li><b>{result}</b> · {RULES[rule]} · observed {item["actual"]}, '
+                          f'maximum {item["limit"]} <small>({rule})</small>')
+            if item["example_ids"]:
+                ids = ", ".join(f"<code>{html.escape(str(rid))}</code>" for rid in item["example_ids"])
+                blocks.append(f"<br>Examples: {ids}")
+            blocks.append("</li>")
+        blocks.append("</ul></section>")
+    if "length_sweep" in report:
+        blocks.append("<h2>Length preview</h2><p>Only the configured length is used for policy checks.</p>"
+                      "<table><thead><tr><th>Length</th><th>Clipped</th><th>Zero targets</th>"
+                      "<th>Targets</th></tr></thead><tbody>")
+        for run in report["length_sweep"]:
+            blocks.append(f'<tr><td>{run["max_length"]:,}</td><td>{run["truncated_rows"]:,}</td>'
+                          f'<td>{run["zero_target_rows"]:,} / {run["rows"]:,} ({run["zero_target_ratio"]:.2%})</td>'
+                          f'<td>{run["valid_targets"]:,}</td></tr>')
+        blocks.append("</tbody></table>")
+    return "".join(blocks)
 
 
 def _html(report):
@@ -169,10 +248,13 @@ def _html(report):
 html{background:#070c19;color:#edf3ff;font:16px/1.6 system-ui}body{max-width:58rem;margin:3rem auto;padding:0 1rem}
 h1{line-height:1.15}h2{font-size:1.2rem}h2,summary{color:#4af2e3}details{border-top:1px solid #53647b;padding:.65rem 0}
 summary{cursor:pointer}small{color:#bdcce1}code{white-space:pre-wrap}p,li,summary{overflow-wrap:anywhere}
+.failed h2{color:#ffb59f}table{width:100%;border-collapse:collapse;font-size:.9rem;overflow-wrap:anywhere}
+td,th{text-align:right;border-bottom:1px solid #53647b;padding:.35rem .2rem}
 </style><main><h1>SFT Diff · Label preflight</h1><p>This report inspects tokenization, truncation and causal labels.
 Model weights were not loaded. Gradient weights and answer quality are unmeasured.</p>''',
               f"<p><b>{summary['rows']:,}</b> conversations · <b>{summary['valid_targets']:,}</b> effective targets · "
               f"<b>{summary['zero_target_rows']:,}</b> conversations without an effective target.</p>",
+              _checks_html(report),
               f"<p>Effective targets fully attributed to user or system text: {summary['supervised_prompt_targets']:,}. "
               f"Identified assistant end tokens left masked: {summary['masked_assistant_eos']:,}. "
               f"Assistant turns with no identifiable immediate end token: {summary['unobserved_assistant_eos']:,}.</p>",
@@ -207,9 +289,16 @@ Model weights were not loaded. Gradient weights and answer quality are unmeasure
 
 
 def run_preflight(args):
+    limits, policy_hash = load_policy(args.policy) if args.policy is not None else ({}, None)
+    if args.fail_on_zero_targets:
+        limits["max_zero_target_ratio"] = 0
+    _preview_lengths(args.lengths, args.labels)  # Reject bad combinations before loading a tokenizer.
     config = load_config(args.config)
     tokenizer = load_tokenizer(args.model, args.revision)
-    report = preflight(read_rows(args.data), tokenizer, config, args.labels)
+    report = preflight(read_rows(args.data), tokenizer, config, args.labels, lengths=args.lengths)
+    if limits:
+        report["policy"] = dict(evaluate_policy(report, limits), sha256=policy_hash,
+                                fail_on_zero_targets=args.fail_on_zero_targets)
     report["metadata"] = {
         "tokenizer": args.model, "requested_revision": args.revision,
         "template_sha256": hashlib.sha256(tokenizer.get_chat_template(config.get("template")).encode()).hexdigest(),
@@ -220,5 +309,12 @@ def run_preflight(args):
     (output / "preflight.json").write_text(json.dumps(report, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8")
     (output / "preflight.html").write_text(_html(report), encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
+    for run in report.get("length_sweep", []):
+        print(f'Length {run["max_length"]}: {run["zero_target_rows"]}/{run["rows"]} zero-target rows, '
+              f'{run["valid_targets"]} effective targets, {run["truncated_rows"]} clipped rows')
+    if limits:
+        for check in report["policy"]["checks"]:
+            status = "PASS" if check["passed"] else "FAIL"
+            print(f'{status} {check["rule"]}: observed {check["actual"]}, maximum {check["limit"]}')
     print(f"Preflight: {output / 'preflight.html'} and {output / 'preflight.json'}")
-    return int(args.fail_on_zero_targets and report["summary"]["zero_target_rows"] > 0)
+    return int("policy" in report and not report["policy"]["passed"])
