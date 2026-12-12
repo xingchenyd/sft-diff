@@ -2,7 +2,7 @@
 
 const labels = {
   zh: {
-    scaleLink: "查看 Qwen3-4B 实测与 8B、32B 预检 ↓", scaleTitle: "换个模型，结果如何？",
+    scaleTitle: "换个模型，结果如何？",
     scaleText: "同一条会议室对话，从只训练助手切换到额外训练工具返回。Qwen3-4B 逐层读入权重，完成 36 层前向计算，再从损失反传到输出 logits。两次测量的词元系数与理论值最大绝对误差小于 1.58 × 10⁻⁹。",
     trainerLink: "查看 SGD 更新与梯度累积验证 ↗", download: "下载 v0.4.0 ↗",
     scaleMethod: "验证方式", scaleTargets: "有效目标数", scaleAnswer: "最终回答权重",
@@ -24,7 +24,12 @@ const labels = {
     preMethod: "每条对话的计数均用该版本的 ChatML 消息边界独立核对。此处只读取分词器和标签；损失系数见上方的反向传播实验。",
     preReport: "打开逐条预检示例", preCapture: "捕获实际 TRL 标签",
     skip: "跳到词元对照", nav: "主导航", inspect: "逐词对照", bench: "基准实验", repro: "复现",
-    category: "监督微调差异检查器", hero1: "哪些词，", hero2: "算进了训练", heroMark: "？",
+    category: "监督微调差异检查器", question: "哪些词算进了训练？",
+    mission: "看清每个词元在微调中的权重", menu: "菜单", scaleNav: "模型规模", preNav: "预检",
+    research: "最新实验", allResearch: "查看更多", researchIntro: "从真实模型的损失权重到训练前的标签检查，每组实验都可以在本地复现。",
+    scaleCard: "Qwen3-4B 逐层实测", toolCard: "工具返回如何改变回答权重", preCard: "64 条对话的截断预检",
+    find: "搜索本站", prompt: "搜索实验与报告，试试 Qwen3-4B", noResults: "没有找到相关结果。试试“工具调用”或“截断”。",
+    results: "搜索结果", stopMotion: "暂停动画", startMotion: "播放动画",
     localAction: "本地复现", proofTitle: "修订对照", assistantReply: "助手回答", revision: "选择运行", oldRun: "A · 修复前", newRun: "B · 修复后",
     play: "播放修订", pause: "暂停", resume: "继续", replay: "重看修订", manual: "逐步查看", nextFrame: "下一步", keyRemoved: "退出监督", keyRetained: "权重改变", rowChart: "每组对照中发生变化的样本",
     experimentGuide: "实验复现指南 ↗", rawRuns: "查看四次运行记录 ↗", realReport: "打开本次 CLI 报告 ↗",
@@ -50,7 +55,7 @@ const labels = {
     extraTargets: "变化词元也计入了新加入监督的目标，所以可能多于参考配置的有效目标数。"
   },
   en: {
-    scaleLink: "Qwen3-4B replay and 8B / 32B preflight ↓", scaleTitle: "What changes with model size?",
+    scaleTitle: "What changes with model size?",
     scaleText: "Replay the same booking conversation with assistant labels alone, then include tool results. Qwen3-4B loaded weights one layer at a time, ran all 36 layers and backpropagated the loss to the output logits. The maximum absolute error against expected token weights stayed below 1.58 × 10⁻⁹.",
     trainerLink: "SGD and gradient accumulation checks ↗", download: "Download v0.4.0 ↗",
     scaleMethod: "Evidence", scaleTargets: "Valid targets", scaleAnswer: "Final answer weight",
@@ -72,7 +77,12 @@ const labels = {
     preMethod: "We checked each row against an independent count from the pinned ChatML message boundaries. This check reads tokenization and labels only. The experiment above measures weights by backpropagation.",
     preReport: "Read a per-conversation preflight", preCapture: "Capture labels from TRL",
     skip: "Skip to the token comparison", nav: "Primary navigation", inspect: "Token inspector", bench: "Benchmark", repro: "Reproduce",
-    category: "Supervised fine-tuning inspector", hero1: "Which tokens", hero2: "count", heroMark: "?",
+    category: "Supervised fine-tuning inspector", question: "Which tokens count?",
+    mission: "See how much each token counts in fine-tuning", menu: "Menu", scaleNav: "Scale", preNav: "Preflight",
+    research: "Latest experiments", allResearch: "See more", researchIntro: "Reproduce our measurements of loss weights and check training labels locally.",
+    scaleCard: "Qwen3-4B, layer by layer", toolCard: "How tool results change answer weights", preCard: "Truncation across 64 conversations",
+    find: "Search this site", prompt: "Search experiments and reports. Try Qwen3-4B", noResults: "No results. Try “tool calls” or “truncation”.",
+    results: "Search results", stopMotion: "Pause animation", startMotion: "Play animation",
     localAction: "Run locally", proofTitle: "Revision proof", assistantReply: "Assistant reply", revision: "Select a run", oldRun: "A · Before", newRun: "B · After",
     play: "Play revision", pause: "Pause", resume: "Resume", replay: "Replay", manual: "Step through", nextFrame: "Next step", keyRemoved: "Supervision removed", keyRetained: "Weight changed", rowChart: "Conversations affected by each change",
     experimentGuide: "Experiment guide ↗", rawRuns: "All four recorded runs ↗", realReport: "Open the CLI report ↗",
@@ -178,9 +188,95 @@ function safeLink(node, url) {
     node.hidden = true;
   }
 }
+const navToggle = byId("nav-toggle");
+const mast = document.querySelector(".mast");
+function setMenu(open) {
+  navToggle.setAttribute("aria-expanded", String(open));
+  mast.classList.toggle("expanded", open);
+}
+navToggle.addEventListener("click", () => setMenu(!mast.classList.contains("expanded")));
+document.addEventListener("click", event => {
+  if (!mast.contains(event.target) || event.target.closest("a")) setMenu(false);
+});
+mast.addEventListener("focusout", event => {
+  if (event.relatedTarget && !mast.contains(event.relatedTarget)) setMenu(false);
+});
+mast.addEventListener("keydown", event => {
+  if (event.key === "Escape") { setMenu(false); navToggle.focus(); }
+});
+
+// Only local destinations. Neither queries nor training examples leave the page.
+const destinations = [
+  ["scaleCard", "#scale", "qwen3-4b qwen3-8b qwen3-32b 模型规模 stream weights logits"],
+  ["bookingReport", "./example/booking/report.html", "qwen3-4b booking report 报告"],
+  ["toolCard", "#tools", "qwen3-0.6b free_hours tool calls 工具调用 会议室 117 9.55%"],
+  ["preCard", "#preflight", "截断 预检 长度 策略 policy preflight labels"],
+  ["preReport", "./example/preflight.html", "预检报告 preflight report"],
+  ["question", "#replay", "prime-rl 2492 修订 播放 回放 replay"],
+  ["inspect", "#compare", "逐词检查 词元 权重 token weights diff"],
+  ["shortTitle", "#short", "微批 梯度累积 25.67 smollm2 135m trainer sgd gradient accumulation"],
+  ["bench", "#benchmark", "benchmark 基准结果 数据集"],
+  ["reproTitle", "#reproduce", "cli install 下载 安装 复现 命令 download v0.4.0"]
+];
+const query = byId("query");
+const matches = byId("matches");
+const finder = query.form;
+function searchSite() {
+  const value = query.value.trim().toLowerCase();
+  byId("search").disabled = !value;
+  matches.replaceChildren();
+  matches.hidden = !value;
+  const status = byId("search-status");
+  status.textContent = "";
+  if (!value) return;
+  const terms = value.split(/\s+/);
+  for (const [key, href, tags] of destinations) {
+    const names = [labels.zh[key], labels.en[key], tags].join(" ").toLowerCase();
+    if (!terms.every(term => names.includes(term))) continue;
+    const link = el("a", tr(key));
+    link.href = href;
+    matches.append(link);
+  }
+  const size = matches.childElementCount;
+  if (!size) matches.append(el("p", tr("noResults")));
+  status.textContent = size ? tr("results") + " " + size : tr("noResults");
+}
+query.addEventListener("input", searchSite);
+query.addEventListener("focus", searchSite);
+finder.addEventListener("submit", event => {
+  event.preventDefault();
+  searchSite();
+  matches.querySelector("a")?.click();
+});
+finder.addEventListener("focusout", event => {
+  if (event.relatedTarget && !finder.contains(event.relatedTarget)) matches.hidden = true;
+});
+document.addEventListener("click", event => {
+  if (!finder.contains(event.target)) matches.hidden = true;
+});
+matches.addEventListener("click", event => {
+  if (event.target.closest("a")) { matches.hidden = true; query.blur(); }
+});
+finder.addEventListener("keydown", event => {
+  if (event.isComposing) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    query.focus();
+    matches.hidden = true;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  if (matches.hidden) searchSite();
+  const links = [query, ...matches.querySelectorAll("a")];
+  if (links.length < 2) return;
+  event.preventDefault();
+  const step = event.key === "ArrowDown" ? 1 : -1;
+  links[(links.indexOf(event.target) + links.length + step) % links.length].focus();
+});
 function translatedLayout() {
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   document.title = tr("page");
+  query.placeholder = tr("prompt");
+  if (!matches.hidden) searchSite();
   document.querySelectorAll("[data-i]").forEach(node => { node.textContent = tr(node.dataset.i); });
   document.querySelectorAll("[data-ia]").forEach(node => { node.setAttribute("aria-label", tr(node.dataset.ia)); });
   byId("language").textContent = lang === "en" ? "中文" : "EN";

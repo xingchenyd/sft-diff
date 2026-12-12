@@ -3,41 +3,84 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070c19">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="SFT Diff v0.4.0 · 逐词比较监督微调的损失权重，检查多轮工具调用、截断和训练策略。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SFT Diff · 训练权重逐词对照">
   <meta property="og:description" content="对齐原始对话，比较两次监督微调的词元权重、监督字段与基准结果。">
   <meta property="og:url" content="https://xingchenyd.github.io/sft-diff/">
-  <meta property="og:image" content="https://xingchenyd.github.io/sft-diff/media/site-preview.png">
+  <meta property="og:image" content="https://xingchenyd.github.io/sft-diff/media/site-preview.png?v=2">
   <meta property="og:image:width" content="1440">
   <meta property="og:image:height" content="810">
   <meta name="twitter:card" content="summary_large_image">
   <title>SFT Diff · 训练权重逐词对照</title>
-  <link rel="icon" href="./mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=0.4.0">
-  <noscript><style>.proof, #load-state, .hero-actions, .mast nav, #language { display: none } .static-proof img { display: block; width: 100%; height: auto }</style></noscript>
-  <script src="./app.js?v=0.4.0" defer></script>
+  <link rel="icon" href="./mark.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=0.4.0-2">
+  <noscript><style>.proof, #load-state, .hero-actions, .mast nav, #language, #nav-toggle, .finder, #research, .story, #motion { display: none } .static-proof img { display: block; width: 100%; height: auto }</style></noscript>
+  <script src="./lens.js?v=1" defer></script>
+  <script src="./app.js?v=0.4.0-2" defer></script>
 </head>
 <body>
   <a class="skip" href="#compare" data-i="skip">跳到词元对照</a>
   <header class="mast">
     <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg" width="34" height="34" alt=""><span>SFT <em>Diff</em></span></a>
-      <nav aria-label="主导航" data-ia="nav">
-        <a href="#compare" data-i="inspect">词元检查</a><a href="#tools" data-i="auditNav">工具调用</a><a href="#benchmark" data-i="bench">基准实验</a><a href="#reproduce" data-i="repro">本地复现</a>
+      <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg?v=2" width="32" height="32" alt="">SFT Diff</a>
+      <button id="nav-toggle" aria-controls="navigation" aria-expanded="false" type="button" data-ia="menu" aria-label="菜单"><span></span></button>
+      <nav id="navigation" aria-label="主导航" data-ia="nav">
+        <a href="#research" data-i="research">最新实验</a>
+        <a href="#compare" data-i="inspect">逐词对照</a>
+        <a href="#tools" data-i="auditNav">工具调用</a>
+        <a href="#scale" data-i="scaleNav">模型规模</a>
+        <a href="#benchmark" data-i="bench">基准实验</a>
+        <a href="#preflight" data-i="preNav">预检</a>
+        <a href="#reproduce" data-i="repro">复现</a>
+        <a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a>
       </nav>
-      <div class="nav-actions"><button id="language" class="lang" type="button" aria-label="EN · Switch to English">EN</button><a class="repo-nav" href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub <span aria-hidden="true">↗</span></a></div>
+      <button id="language" class="lang" type="button" aria-label="EN · Switch to English">EN</button>
     </div>
   </header>
   <main id="top">
-    <section class="hero wrap" aria-labelledby="hero-heading">
-      <div class="hero-copy">
-        <p class="eyebrow"><i aria-hidden="true"></i><span data-i="category">监督微调差异检查器</span><a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0">v0.4.0 ↗</a></p>
-        <h1 id="hero-heading"><span data-i="hero1">哪些词，</span><span data-i="hero2">算进了训练</span><em data-i="heroMark">？</em></h1>
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="stage">
+        <div class="poster" aria-hidden="true">SFT Diff</div>
+        <canvas id="lens" aria-hidden="true"></canvas>
+        <button type="button" id="motion" hidden aria-label="暂停动画" data-ia="stopMotion">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+            <path class="pause" d="M4 2h2v12H4zm6 0h2v12h-2z"/><path class="resume" d="M4 2l10 6-10 6z"/>
+          </svg>
+        </button>
+      </div>
+      <h1 id="hero-heading"><span class="sr-only">SFT Diff · </span><span data-i="mission">看清每个词元在微调中的权重</span></h1>
+      <form class="finder" role="search" autocomplete="off">
+        <input id="query" type="search" data-ia="find" aria-label="搜索本站" placeholder="搜索实验与报告，试试 Qwen3-4B" maxlength="120" aria-controls="matches">
+        <button type="submit" id="search" data-ia="find" aria-label="搜索本站" disabled>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg>
+        </button>
+        <div id="matches" hidden></div>
+        <span class="sr-only" role="status" id="search-status"></span>
+      </form>
+      <div class="hero-actions">
+        <a class="pill" href="#compare" data-i="inspectAction">逐词检查</a>
+        <a class="pill" href="#reproduce" data-i="localAction">本地复现</a>
+      </div>
+    </section>
+    <section class="wrap" id="research">
+      <div class="section-heading">
+        <div><h2 data-i="research">最新实验</h2><p class="intro" data-i="researchIntro">从真实模型的损失权重到训练前的标签检查，每组实验都可以在本地复现。</p></div>
+        <a class="pill" href="https://github.com/xingchenyd/sft-diff/blob/main/experiments/README.md" data-i="allResearch">查看更多</a>
+      </div>
+      <div class="stories">
+        <a href="#scale"><img src="./assets/scale.svg" alt=""><time datetime="2026-12-12">2026-12-12</time><h3 data-i="scaleCard">Qwen3-4B 逐层实测</h3></a>
+        <a href="#tools"><img src="./assets/signal.svg" alt=""><time datetime="2026-12-10">2026-12-10</time><h3 data-i="toolCard">工具返回如何改变回答权重</h3></a>
+        <a href="#preflight"><img src="./assets/shift.svg" alt=""><time datetime="2026-12-04">2026-12-04</time><h3 data-i="preCard">64 条对话的截断预检</h3></a>
+      </div>
+    </section>
+    <section class="story wrap" id="replay">
+      <div class="story-copy">
+        <p class="section-kicker" data-i="category">监督微调差异检查器</p>
+        <h2 data-i="question">哪些词算进了训练？</h2>
         <p class="intro" data-i="intro">同一个模型，同一段对话。对照两份微调配置，找出哪些词元参与训练，以及每个词元在损失中占多少权重。</p>
-        <div class="hero-actions"><a class="cta" href="#compare"><span data-i="inspectAction">逐词检查</span><span aria-hidden="true">↓</span></a><a class="line-link" href="#reproduce"><span data-i="localAction">本地复现</span> <span aria-hidden="true">↘</span></a></div>
-        <p class="repro-links"><a href="#scale" data-i="scaleLink">查看 Qwen3-4B 实测与 8B、32B 预检 ↓</a></p>
+        <a class="pill" href="./example/report.html" data-i="realReport">打开本次 CLI 报告 ↗</a>
       </div>
       <figure class="proof" aria-labelledby="proof-heading">
         <figcaption><h2 id="proof-heading"><span class="proof-sign" aria-hidden="true">±</span><span data-i="proofTitle">修订对照</span></h2><a id="proof-source" href="https://github.com/PrimeIntellect-ai/prime-rl/issues/2492">Prime-RL #2492 ↗</a></figcaption>
@@ -119,7 +162,7 @@
           </div>
         </div>
         <p class="measurement-notes" data-i="auditNote">最终回答的 15 个词元原本占 37.50%，加入工具返回后只占 9.55%。本实验在固定模型上测量损失系数，没有训练模型或评估回答质量。</p>
-        <p class="case-title" data-i="shortTitle">标签相同，短回答为何更受重视？</p>
+        <p class="case-title" id="short" data-i="shortTitle">标签相同，短回答为何更受重视？</p>
         <p class="subtext" data-i="shortText">在 SmolLM2-135M-Instruct 上，两个回答分别有 3 个和 151 个有效目标。每个微批只有一条回答时，从按词元平均改为按微批平均，短回答的总权重从 1.95% 提高到 50%，单个词元的权重变为原来的 25.67 倍。</p>
         <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/MULTI_TURN_TOOLCALL_AUDIT.md" data-i="auditMethod">查看三组实验与 TRL 标签验证 ↗</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/TRAINER_CHECK.md" data-i="trainerLink">查看 SGD 更新与梯度累积验证 ↗</a></p>
       </section>
@@ -180,6 +223,6 @@
       </section>
     </div>
   </main>
-  <footer><div class="wrap foot"><a class="foot-brand" href="#top"><img src="./mark.svg" alt="" width="24" height="24">SFT <em>Diff</em></a><a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a></div></footer>
+  <footer><div class="wrap foot"><a class="foot-brand" href="#top"><img src="./mark.svg?v=2" alt="" width="24" height="24">SFT Diff</a><a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0">v0.4.0</a><a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a></div></footer>
 </body>
 </html>
