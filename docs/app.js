@@ -3,12 +3,12 @@
 const labels = {
   zh: {
     scaleTitle: "换个模型，结果如何？",
-    scaleText: "同一条会议室对话，从只训练助手切换到额外训练工具返回。Qwen3-4B 逐层读入权重，完成 36 层前向计算，再从损失反传到输出 logits。两次测量的词元系数与理论值最大绝对误差小于 1.58 × 10⁻⁹。",
-    trainerLink: "查看 SGD 更新与梯度累积验证 ↗", download: "下载 v0.4.0 ↗",
+    scaleText: "同一条会议室对话，分别在 Qwen3-4B 和 8B 上使用两份监督配置。两个模型各跑完 36 层前向，并从损失反传到输出 logits。四次测量均无未辨识目标，词元系数与理论值的最大绝对误差小于 1.71 × 10⁻⁹。",
+    trainerLink: "查看 SGD 更新与梯度累积验证 ↗", download: "下载 v0.5.0 ↗",
     scaleMethod: "验证方式", scaleTargets: "有效目标数", scaleAnswer: "最终回答权重",
     scaleMeasured: "完整前向，反传至 logits", scalePreflight: "仅分词器预检",
     scaleNote: "只有加载模型并执行反向传播，才能实测损失权重。分词器预检仅验证输入、模板与监督标签。表中横线表示未测量。",
-    bookingReport: "查看 4B 逐词报告 ↗", scaleGuide: "查看检查点与复现步骤 ↗", scaleCmd: "模型规模对照", scaleDownload: "初次运行需下载约 8.1 GB 的固定版本文件。结果写入 out/scale-audit.json。",
+    largeReport: "查看 8B 逐词报告 ↗", bookingReport: "查看 4B 逐词报告 ↗", scaleGuide: "查看检查点与复现步骤 ↗", scaleCmd: "模型规模对照", scaleDownload: "初次下载约 24.5 GB。去掉 --include-8b 可只下载 4B 权重和其他分词器，约 8.1 GB。",
     auditNav: "工具调用", auditTitle: "谁该预测空闲时段？",
     auditPrompt: "用户想订会议室。助手调用 free_hours，收到全天时段列表，再回答“周一 UTC 时间上午 9 点”。两次测量的 209 个输入词元完全相同，只有工具返回的 117 个词元改变了监督状态。",
     auditScope: "监督范围", auditWeights: "损失权重占比", auditAssistant: "只训练助手", auditTool: "也训练工具返回",
@@ -27,9 +27,9 @@ const labels = {
     category: "监督微调差异检查器", question: "哪些词算进了训练？",
     mission: "看清每个词元在微调中的权重", menu: "菜单", scaleNav: "模型规模", preNav: "预检",
     research: "最新实验", allResearch: "查看更多", researchIntro: "从真实模型的损失权重到训练前的标签检查，每组实验都可以在本地复现。",
-    scaleCard: "Qwen3-4B 逐层实测", toolCard: "工具返回如何改变回答权重", preCard: "64 条对话的截断预检",
-    find: "搜索本站", prompt: "搜索实验与报告，试试 Qwen3-4B", noResults: "没有找到相关结果。试试“工具调用”或“截断”。",
-    results: "搜索结果", stopMotion: "暂停动画", startMotion: "播放动画",
+    scaleCard: "Qwen3-4B 与 8B 逐层实测", toolCard: "工具返回如何改变回答权重", preCard: "64 条对话的截断预检",
+    signalKey: "每条线代表一个词元。线越长，模型越难预测。亮线参与训练。",
+    firstReport: "查看实测", activeTokens: "个词元参与训练", answerShare: "最终回答权重",
     localAction: "本地复现", proofTitle: "修订对照", assistantReply: "助手回答", revision: "选择运行", oldRun: "A · 修复前", newRun: "B · 修复后",
     play: "播放修订", pause: "暂停", resume: "继续", replay: "重看修订", manual: "逐步查看", nextFrame: "下一步", keyRemoved: "退出监督", keyRetained: "权重改变", rowChart: "每组对照中发生变化的样本",
     experimentGuide: "实验复现指南 ↗", rawRuns: "查看四次运行记录 ↗", realReport: "打开本次 CLI 报告 ↗",
@@ -56,12 +56,12 @@ const labels = {
   },
   en: {
     scaleTitle: "What changes with model size?",
-    scaleText: "Replay the same booking conversation with assistant labels alone, then include tool results. Qwen3-4B loaded weights one layer at a time, ran all 36 layers and backpropagated the loss to the output logits. The maximum absolute error against expected token weights stayed below 1.58 × 10⁻⁹.",
-    trainerLink: "SGD and gradient accumulation checks ↗", download: "Download v0.4.0 ↗",
+    scaleText: "We ran both supervision masks on the same booking conversation with Qwen3-4B and 8B. Each run covered all 36 layers and backpropagated the loss to logits. All targets were resolved. The largest absolute error in the measured coefficients was below 1.71 × 10⁻⁹.",
+    trainerLink: "SGD and gradient accumulation checks ↗", download: "Download v0.5.0 ↗",
     scaleMethod: "Evidence", scaleTargets: "Valid targets", scaleAnswer: "Final answer weight",
     scaleMeasured: "Full forward, backward to logits", scalePreflight: "Tokenizer only",
     scaleNote: "Only the backward pass measures loss weights. Tokenizer checks cover input IDs, templates and labels. A dash means the weight was not measured.",
-    bookingReport: "Explore the 4B token report ↗", scaleGuide: "Checkpoints and reproduction guide ↗", scaleCmd: "Model sizes", scaleDownload: "The first run downloads about 8.1 GB of pinned files. Results are saved in out/scale-audit.json.",
+    largeReport: "Explore the 8B token report ↗", bookingReport: "Explore the 4B token report ↗", scaleGuide: "Checkpoints and reproduction guide ↗", scaleCmd: "Model sizes", scaleDownload: "The first run downloads about 24.5 GB. Omit --include-8b for 4B weights plus tokenizer checks (about 8.1 GB).",
     auditNav: "Tool calls", auditTitle: "Who predicts the free slots?",
     auditPrompt: "A user needs a meeting room. The assistant calls free_hours, reads the schedule and answers “Monday at 09:00 UTC.” Both runs see the same 209 input tokens. Only the labels on the 117 tokens from the tool change.",
     auditScope: "Supervision scope", auditWeights: "Share of loss weight", auditAssistant: "Assistant only", auditTool: "Include tool result",
@@ -80,9 +80,9 @@ const labels = {
     category: "Supervised fine-tuning inspector", question: "Which tokens count?",
     mission: "See how much each token counts in fine-tuning", menu: "Menu", scaleNav: "Scale", preNav: "Preflight",
     research: "Latest experiments", allResearch: "See more", researchIntro: "Reproduce our measurements of loss weights and check training labels locally.",
-    scaleCard: "Qwen3-4B, layer by layer", toolCard: "How tool results change answer weights", preCard: "Truncation across 64 conversations",
-    find: "Search this site", prompt: "Search experiments and reports. Try Qwen3-4B", noResults: "No results. Try “tool calls” or “truncation”.",
-    results: "Search results", stopMotion: "Pause animation", startMotion: "Play animation",
+    scaleCard: "Qwen3-4B and 8B, layer by layer", toolCard: "How tool results change answer weights", preCard: "Truncation across 64 conversations",
+    signalKey: "Each line is one token. Longer lines are harder to predict. Bright lines count toward the loss.",
+    firstReport: "View results", activeTokens: "tokens supervised", answerShare: "Final answer weight",
     localAction: "Run locally", proofTitle: "Revision proof", assistantReply: "Assistant reply", revision: "Select a run", oldRun: "A · Before", newRun: "B · After",
     play: "Play revision", pause: "Pause", resume: "Resume", replay: "Replay", manual: "Step through", nextFrame: "Next step", keyRemoved: "Supervision removed", keyRetained: "Weight changed", rowChart: "Conversations affected by each change",
     experimentGuide: "Experiment guide ↗", rawRuns: "All four recorded runs ↗", realReport: "Open the CLI report ↗",
@@ -205,78 +205,87 @@ mast.addEventListener("keydown", event => {
   if (event.key === "Escape") { setMenu(false); navToggle.focus(); }
 });
 
-// Only local destinations. Neither queries nor training examples leave the page.
-const destinations = [
-  ["scaleCard", "#scale", "qwen3-4b qwen3-8b qwen3-32b 模型规模 stream weights logits"],
-  ["bookingReport", "./example/booking/report.html", "qwen3-4b booking report 报告"],
-  ["toolCard", "#tools", "qwen3-0.6b free_hours tool calls 工具调用 会议室 117 9.55%"],
-  ["preCard", "#preflight", "截断 预检 长度 策略 policy preflight labels"],
-  ["preReport", "./example/preflight.html", "预检报告 preflight report"],
-  ["question", "#replay", "prime-rl 2492 修订 播放 回放 replay"],
-  ["inspect", "#compare", "逐词检查 词元 权重 token weights diff"],
-  ["shortTitle", "#short", "微批 梯度累积 25.67 smollm2 135m trainer sgd gradient accumulation"],
-  ["bench", "#benchmark", "benchmark 基准结果 数据集"],
-  ["reproTitle", "#reproduce", "cli install 下载 安装 复现 命令 download v0.4.0"]
-];
-const query = byId("query");
-const matches = byId("matches");
-const finder = query.form;
-function searchSite() {
-  const value = query.value.trim().toLowerCase();
-  byId("search").disabled = !value;
-  matches.replaceChildren();
-  matches.hidden = !value;
-  const status = byId("search-status");
-  status.textContent = "";
-  if (!value) return;
-  const terms = value.split(/\s+/);
-  for (const [key, href, tags] of destinations) {
-    const names = [labels.zh[key], labels.en[key], tags].join(" ").toLowerCase();
-    if (!terms.every(term => names.includes(term))) continue;
-    const link = el("a", tr(key));
-    link.href = href;
-    matches.append(link);
-  }
-  const size = matches.childElementCount;
-  if (!size) matches.append(el("p", tr("noResults")));
-  status.textContent = size ? tr("results") + " " + size : tr("noResults");
+// Heights use the same unmasked model scores for both runs. Only the
+// supervision mask and the resulting coefficient shares change.
+let mask = "assistant_only";
+let signalRecord;
+const tape = document.querySelector("#signal .tape");
+function probe(position) {
+  const index = Math.max(0, Math.min(signalRecord.input_tokens - 1, position));
+  const nll = signalRecord.next_token_nll[index];
+  const weight = signalRecord.measurements[mask].coefficients_by_position[index] || 0;
+  const label = "#" + index + "　·　NLL " + (nll === null ? "—" : nll.toFixed(3)) +
+      (lang === "zh" ? "　·　损失权重 " : "　·　Loss weight ") + percent(weight);
+  tape.querySelector(".probe")?.classList.remove("probe");
+  tape.children[index].classList.add("probe");
+  tape.classList.add("probing");
+  tape.style.setProperty("--probe", 100 * (index + .5) / signalRecord.input_tokens + "%");
+  tape.setAttribute("aria-valuenow", String(index));
+  tape.setAttribute("aria-valuetext", label);
+  byId("signal-key").textContent = label;
 }
-query.addEventListener("input", searchSite);
-query.addEventListener("focus", searchSite);
-finder.addEventListener("submit", event => {
-  event.preventDefault();
-  searchSite();
-  matches.querySelector("a")?.click();
+function stopProbe() {
+  tape.classList.remove("probing");
+  tape.querySelector(".probe")?.classList.remove("probe");
+  tape.removeAttribute("aria-valuetext");
+  byId("signal-key").textContent = tr("signalKey");
+}
+function inspectPosition(event) {
+  const bounds = tape.getBoundingClientRect();
+  probe(Math.floor((event.clientX - bounds.left) / bounds.width * signalRecord.input_tokens));
+}
+tape.addEventListener("pointermove", inspectPosition);
+tape.addEventListener("pointerdown", inspectPosition);
+tape.addEventListener("pointerleave", event => { if (event.pointerType === "mouse") stopProbe(); });
+tape.addEventListener("focus", () => probe(Number(tape.getAttribute("aria-valuenow"))));
+tape.addEventListener("blur", stopProbe);
+tape.addEventListener("keydown", event => {
+  const pos = Number(tape.getAttribute("aria-valuenow"));
+  const next = { ArrowLeft: pos - 1, ArrowDown: pos - 1, ArrowRight: pos + 1,
+    ArrowUp: pos + 1, Home: 0, End: signalRecord.input_tokens - 1 };
+  if (Object.hasOwn(next, event.key)) { event.preventDefault(); probe(next[event.key]); }
 });
-finder.addEventListener("focusout", event => {
-  if (event.relatedTarget && !finder.contains(event.relatedTarget)) matches.hidden = true;
-});
-document.addEventListener("click", event => {
-  if (!finder.contains(event.target)) matches.hidden = true;
-});
-matches.addEventListener("click", event => {
-  if (event.target.closest("a")) { matches.hidden = true; query.blur(); }
-});
-finder.addEventListener("keydown", event => {
-  if (event.isComposing) return;
-  if (event.key === "Escape") {
-    event.preventDefault();
-    query.focus();
-    matches.hidden = true;
+function renderSignal() {
+  const series = Object.entries(scaleData.checkpoints)
+    .filter(([, item]) => item.measurements && item.next_token_nll)
+    .pop();
+  if (!series) return;
+  const [model, item] = series;
+  signalRecord = item;
+  tape.setAttribute("aria-valuemax", String(item.input_tokens - 1));
+  stopProbe();
+  const run = item.measurements[mask];
+  const bars = tape;
+  const first = !bars.childElementCount;
+  if (first) {
+    const peak = Math.max(...item.next_token_nll);
+    item.next_token_nll.forEach((nll, i) => {
+      const bar = document.createElement("i");
+      bar.style.setProperty("--length", (peak > 0 ? 100 * Math.sqrt(nll / peak) : 0) + "%");
+      bar.style.setProperty("--delay", 3 * i + "ms");
+      bar.classList.add("intro-bar");
+      bar.addEventListener("animationend", () => bar.classList.remove("intro-bar"), {once: true});
+      bars.append(bar);
+    });
   }
-  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-  if (matches.hidden) searchSite();
-  const links = [query, ...matches.querySelectorAll("a")];
-  if (links.length < 2) return;
-  event.preventDefault();
-  const step = event.key === "ArrowDown" ? 1 : -1;
-  links[(links.indexOf(event.target) + links.length + step) % links.length].focus();
+  Array.from(bars.children).forEach((bar, pos) => {
+    bar.classList.toggle("on", run.coefficients_by_position[pos] > 0);
+  });
+  byId("signal-model").textContent = model;
+  byId("signal-detail").textContent = run.valid_targets + " / " + item.input_tokens +
+    " " + tr("activeTokens") + "　·　" + tr("answerShare") + " " + percent(run.sections.answer.weight);
+  document.querySelectorAll("[data-mask]").forEach(button => {
+    button.setAttribute("aria-pressed", String(button.dataset.mask === mask));
+  });
+  byId("signal").hidden = false;
+}
+document.querySelectorAll("[data-mask]").forEach(button => {
+  button.addEventListener("click", () => { mask = button.dataset.mask; renderSignal(); });
 });
+
 function translatedLayout() {
   document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
   document.title = tr("page");
-  query.placeholder = tr("prompt");
-  if (!matches.hidden) searchSite();
   document.querySelectorAll("[data-i]").forEach(node => { node.textContent = tr(node.dataset.i); });
   document.querySelectorAll("[data-ia]").forEach(node => { node.setAttribute("aria-label", tr(node.dataset.ia)); });
   byId("language").textContent = lang === "en" ? "中文" : "EN";
@@ -639,7 +648,7 @@ function renderCommand() {
   const commands = {
     prime: original,
     policy: "sft-diff preflight --model tiny --data examples/preflight-demo.jsonl --config examples/preflight-demo.json --policy examples/policy-assistant-only.json --lengths 8 12 32 --out out/policy",
-    scale: "python experiments/audit_scale.py --models out/models --download"
+    scale: "python experiments/audit_scale.py --models out/models --download --include-8b"
   };
   const command = commands[commandMode];
   for (const key of Object.keys(commands)) byId("cmd-" + key).setAttribute("aria-pressed", String(commandMode === key));
@@ -675,6 +684,7 @@ renderBooking(true);
 
 function renderScaleAudit() {
   if (!scaleData) return;
+  renderSignal();
   const rows = Object.entries(scaleData.checkpoints).map(([name, item]) => {
     const row = el("tr");
     const sides = ["assistant_only", "include_observation"];
@@ -871,7 +881,7 @@ async function load() {
 }
 translatedLayout();
 load();
-fetch("./data/scale-audit.json").then(response => {
+fetch("./data/scale-audit.json?v=0.5.0").then(response => {
   if (!response.ok) throw new Error("Missing model evidence");
   return response.json();
 }).then(aggregate => {

@@ -4,27 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="SFT Diff v0.4.0 · 逐词比较监督微调的损失权重，检查多轮工具调用、截断和训练策略。">
+  <meta name="description" content="SFT Diff v0.5.0 · 逐词比较监督微调的损失权重，检查多轮工具调用、截断和训练策略。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="SFT Diff · 训练权重逐词对照">
   <meta property="og:description" content="对齐原始对话，比较两次监督微调的词元权重、监督字段与基准结果。">
   <meta property="og:url" content="https://xingchenyd.github.io/sft-diff/">
-  <meta property="og:image" content="https://xingchenyd.github.io/sft-diff/media/site-preview.png?v=2">
+  <meta property="og:image" content="https://xingchenyd.github.io/sft-diff/media/site-preview.png?v=3">
   <meta property="og:image:width" content="1440">
   <meta property="og:image:height" content="810">
   <meta name="twitter:card" content="summary_large_image">
   <title>SFT Diff · 训练权重逐词对照</title>
-  <link rel="icon" href="./mark.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="./style.css?v=0.4.0-2">
-  <noscript><style>.proof, #load-state, .hero-actions, .mast nav, #language, #nav-toggle, .finder, #research, .story, #motion { display: none } .static-proof img { display: block; width: 100%; height: auto }</style></noscript>
-  <script src="./lens.js?v=1" defer></script>
-  <script src="./app.js?v=0.4.0-2" defer></script>
+  <link rel="icon" href="./mark.svg?v=3" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css?v=0.5.0">
+  <noscript><style>.proof, #load-state, .hero-actions, .mast nav, #language, #nav-toggle, #research, .story { display: none } .static-proof img { display: block; width: 100%; height: auto }</style></noscript>
+  <script src="./app.js?v=0.5.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#compare" data-i="skip">跳到词元对照</a>
   <header class="mast">
     <div class="wrap nav">
-      <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg?v=2" width="32" height="32" alt="">SFT Diff</a>
+      <a class="brand" href="#top" aria-label="SFT Diff"><img src="./mark.svg?v=3" width="32" height="32" alt="">SFT Diff</a>
       <button id="nav-toggle" aria-controls="navigation" aria-expanded="false" type="button" data-ia="menu" aria-label="菜单"><span></span></button>
       <nav id="navigation" aria-label="主导航" data-ia="nav">
         <a href="#research" data-i="research">最新实验</a>
@@ -41,27 +40,23 @@
   </header>
   <main id="top">
     <section class="hero" aria-labelledby="hero-heading">
-      <div class="stage">
-        <div class="poster" aria-hidden="true">SFT Diff</div>
-        <canvas id="lens" aria-hidden="true"></canvas>
-        <button type="button" id="motion" hidden aria-label="暂停动画" data-ia="stopMotion">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
-            <path class="pause" d="M4 2h2v12H4zm6 0h2v12h-2z"/><path class="resume" d="M4 2l10 6-10 6z"/>
-          </svg>
-        </button>
-      </div>
-      <h1 id="hero-heading"><span class="sr-only">SFT Diff · </span><span data-i="mission">看清每个词元在微调中的权重</span></h1>
-      <form class="finder" role="search" autocomplete="off">
-        <input id="query" type="search" data-ia="find" aria-label="搜索本站" placeholder="搜索实验与报告，试试 Qwen3-4B" maxlength="120" aria-controls="matches">
-        <button type="submit" id="search" data-ia="find" aria-label="搜索本站" disabled>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17V3m-6 6 6-6 6 6"/></svg>
-        </button>
-        <div id="matches" hidden></div>
-        <span class="sr-only" role="status" id="search-status"></span>
-      </form>
+      <h1 id="hero-heading">SFT Diff</h1>
+      <p class="mission" data-i="mission">看清每个词元在微调中的权重</p>
+      <figure id="signal" hidden>
+        <div class="tape" tabindex="0" role="slider" data-ia="position" aria-label="词元位置" aria-valuemin="0" aria-valuemax="208" aria-valuenow="0">
+        </div>
+        <figcaption>
+          <div class="reading"><span id="signal-model"></span><span id="signal-detail" aria-live="polite"></span></div>
+          <div class="masks" role="group" data-ia="auditScope" aria-label="监督范围">
+            <button type="button" aria-pressed="true" data-mask="assistant_only" data-i="auditAssistant">只训练助手</button>
+            <button type="button" aria-pressed="false" data-mask="include_observation" data-i="auditTool">也训练工具返回</button>
+          </div>
+          <p id="signal-key" data-i="signalKey">每条线代表一个词元。线越长，模型越难预测。亮线参与训练。</p>
+        </figcaption>
+      </figure>
       <div class="hero-actions">
+        <a class="pill" href="#scale" data-i="firstReport">查看实测</a>
         <a class="pill" href="#compare" data-i="inspectAction">逐词检查</a>
-        <a class="pill" href="#reproduce" data-i="localAction">本地复现</a>
       </div>
     </section>
     <section class="wrap" id="research">
@@ -70,7 +65,7 @@
         <a class="pill" href="https://github.com/xingchenyd/sft-diff/blob/main/experiments/README.md" data-i="allResearch">查看更多</a>
       </div>
       <div class="stories">
-        <a href="#scale"><img src="./assets/scale.svg" alt=""><time datetime="2026-12-12">2026-12-12</time><h3 data-i="scaleCard">Qwen3-4B 逐层实测</h3></a>
+        <a href="#scale"><img src="./assets/scale.svg" alt=""><time datetime="2026-12-12">2026-12-12</time><h3 data-i="scaleCard">Qwen3-4B 与 8B 逐层实测</h3></a>
         <a href="#tools"><img src="./assets/signal.svg" alt=""><time datetime="2026-12-10">2026-12-10</time><h3 data-i="toolCard">工具返回如何改变回答权重</h3></a>
         <a href="#preflight"><img src="./assets/shift.svg" alt=""><time datetime="2026-12-04">2026-12-04</time><h3 data-i="preCard">64 条对话的截断预检</h3></a>
       </div>
@@ -171,7 +166,7 @@
           <div><p class="section-kicker">SFT Diff / --stream-weights</p><h2 data-i="scaleTitle">换个模型，结果如何？</h2></div>
           <a class="line-link" href="./data/scale-audit.json" data-i="json">原始 JSON</a>
         </div>
-        <p class="setup" data-i="scaleText">同一条会议室对话，从只训练助手切换到额外训练工具返回。Qwen3-4B 逐层读入权重，完成 36 层前向计算，再从损失反传到输出 logits。两次测量的词元系数与理论值最大绝对误差小于 1.58 × 10⁻⁹。</p>
+        <p class="setup" data-i="scaleText">同一条会议室对话，分别在 Qwen3-4B 和 8B 上使用两份监督配置。两个模型各跑完 36 层前向，并从损失反传到输出 logits。四次测量均无未辨识目标，词元系数与理论值的最大绝对误差小于 1.71 × 10⁻⁹。</p>
         <div class="table-wrap" tabindex="0" role="region" data-ia="scaleTitle" aria-label="模型规模对照" hidden>
           <table>
             <thead><tr><th scope="col" data-i="model">模型</th><th scope="col" data-i="scaleMethod">验证方式</th><th scope="col" data-i="scaleTargets">有效目标数</th><th scope="col" data-i="scaleAnswer">最终回答权重</th></tr></thead>
@@ -179,7 +174,7 @@
           </table>
         </div>
         <p class="measurement-notes" data-i="scaleNote">只有加载模型并执行反向传播，才能实测损失权重。分词器预检仅验证输入、模板与监督标签。表中横线表示未测量。</p>
-        <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/SCALE.md" data-i="scaleGuide">查看检查点与复现步骤 ↗</a><a href="./example/booking/report.html" data-i="bookingReport">查看 4B 逐词报告 ↗</a></p>
+        <p class="repro-links"><a href="https://github.com/xingchenyd/sft-diff/blob/main/docs/SCALE.md" data-i="scaleGuide">查看检查点与复现步骤 ↗</a><a href="./example/booking-8b/report.html" data-i="largeReport">查看 8B 逐词报告 ↗</a><a href="./example/booking/report.html" data-i="bookingReport">查看 4B 逐词报告 ↗</a></p>
       </section>
       <section id="benchmark" class="bench-section">
         <div class="wrap bench-layout">
@@ -210,7 +205,7 @@
       </section>
       <section id="reproduce" class="wrap reproduce">
         <div class="section-heading"><div><p class="section-kicker">SFT Diff / CLI</p><h2 data-i="reproTitle">在本地复现</h2></div><a class="line-link" href="./data/showcase.json" data-i="json">原始 JSON</a></div>
-        <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a> · <a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0" data-i="download">下载 v0.4.0 ↗</a></p>
+        <p class="setup"><span data-i="cwd">在已安装 SFT Diff 的仓库根目录执行。</span> <a href="https://github.com/xingchenyd/sft-diff#readme" data-i="setup">安装说明 ↗</a> · <a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.5.0" data-i="download">下载 v0.5.0 ↗</a></p>
         <div class="switcher cli-options" role="group" data-ia="commands" aria-label="复现命令">
           <button type="button" id="cmd-prime" aria-pressed="true">Prime-RL #2492</button>
           <button type="button" id="cmd-policy" aria-pressed="false" data-i="policyCmd">离线策略预检</button>
@@ -218,11 +213,11 @@
         </div>
         <div class="terminal"><div class="terminal-head"><span data-i="commands">复现命令</span><button id="copy" type="button" data-i="copy">复制</button></div><pre><code id="command"></code></pre></div>
         <p id="policy-exit" class="measurement-notes" hidden data-i="policyExit">这个示例故意触发检查。长度上限为 12 时，一条对话没有有效目标。报告写入 out/policy 后返回退出码 1。</p>
-        <p id="scale-download" class="measurement-notes" hidden data-i="scaleDownload">初次运行需下载约 8.1 GB 的固定版本文件。结果写入 out/scale-audit.json。</p>
+        <p id="scale-download" class="measurement-notes" hidden data-i="scaleDownload">初次下载约 24.5 GB。去掉 --include-8b 可只下载 4B 权重和其他分词器，约 8.1 GB。</p>
         <p class="repro-links"><a href="./example/report.html" data-i="realReport">打开本次 CLI 报告 ↗</a><a href="https://github.com/xingchenyd/sft-diff/blob/main/experiments/README.md" data-i="experimentGuide">实验复现指南 ↗</a><a href="./data/prime-measurement.json" data-i="rawRuns">查看四次运行记录 ↗</a></p><div id="meta-notes" class="measurement-notes"></div>
       </section>
     </div>
   </main>
-  <footer><div class="wrap foot"><a class="foot-brand" href="#top"><img src="./mark.svg?v=2" alt="" width="24" height="24">SFT Diff</a><a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0">v0.4.0</a><a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a></div></footer>
+  <footer><div class="wrap foot"><a class="foot-brand" href="#top"><img src="./mark.svg?v=3" alt="" width="24" height="24">SFT Diff</a><a href="https://github.com/xingchenyd/sft-diff/releases/tag/v0.5.0">v0.5.0</a><a href="https://github.com/xingchenyd/sft-diff" data-repo>GitHub ↗</a></div></footer>
 </body>
 </html>

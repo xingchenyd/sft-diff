@@ -4,13 +4,13 @@
 
 给 SFT Diff 一个 Hugging Face 模型、一份对话和两份配置，它会生成一份可离线打开的差异报告。报告把每个词元对训练损失的实际权重标回原文。升级对话模板、调整最大长度，或修改损失的平均方式后，都可以用它检查哪些样本受了影响。
 
-[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.4.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.4.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
+[打开交互官网](https://xingchenyd.github.io/sft-diff/) · [下载 v0.5.0](https://github.com/xingchenyd/sft-diff/releases/tag/v0.5.0) · [实验复现手册](experiments/README.md) · [English technical design](DESIGN.md)
 
-## v0.4.0 · 同一条对话，模型该预测工具返回的时段吗？
+## v0.5.0 · 同一条对话，模型该预测工具返回的时段吗？
 
-用户要订会议室。助手追问日期、调用日历工具，再从返回的时段中选出周一上午九点。两份配置让 Qwen3-4B 读到完全相同的 209 个词元。把日历返回内容也计入损失后，训练目标从 40 增至 157，最终回答正文的权重从 **37.50% 降到 9.55%**。这条合成对话在完整检查点上进行了两次前向和原生损失反传，未更新模型参数。[打开 4B 逐词对照报告](https://xingchenyd.github.io/sft-diff/example/booking/report.html)
+用户要订会议室。助手追问日期、调用日历工具，再从返回的时段中选出周一上午九点。两份配置让 Qwen3-4B 和 Qwen3-8B 各自读到完全相同的 209 个词元。把日历返回内容也计入损失后，训练目标从 40 增至 157，最终回答正文的权重从 **37.50% 降到 9.55%**。这条合成对话在两个完整检查点上各进行了两次前向和原生损失反传，未更新模型参数。[打开 8B 逐词对照报告](https://xingchenyd.github.io/sft-diff/example/booking-8b/report.html) · [打开 4B 逐词对照报告](https://xingchenyd.github.io/sft-diff/example/booking/report.html)
 
-* [模型规模与逐模块加载](docs/SCALE.md) 支持本地 Qwen3、Llama 的 `--stream-weights`。4B 已完整回放，8B、32B 已核对分词器和标签。
+* [模型规模与逐模块加载](docs/SCALE.md) 支持本地 Qwen3、Llama 的 `--stream-weights`。4B 和 8B 已完整回放，32B 已核对分词器和标签。新版只读取输入用到的嵌入行，按 4,096 行分块计算全部输出分数。
 * [训练策略检查](docs/POLICY.md) 用 `--policy` 选择九种检查阈值，用 `--lengths` 一次分词预览多个截断长度。
 * [实际 Trainer 单步验证](docs/TRAINER_CHECK.md) 在固定的小型 Llama 上复现了短回答每词权重放大 25.67 倍，以及首位标签影响整批分母的现象。
 * [多轮工具调用审计](docs/MULTI_TURN_TOOLCALL_AUDIT.md) 单独列出工具返回被监督、部分助手轮次丢失监督、结束符异常等情况。

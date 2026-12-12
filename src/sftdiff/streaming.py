@@ -1,6 +1,10 @@
 """Layer-wise CPU FP32 replay for local, unquantized Qwen3 and Llama checkpoints."""
 from pathlib import Path
 
+# A full Qwen3-8B vocabulary matrix alone is 2.32 GiB in FP32. Limit
+# projection buffers independently of the size of the vocabulary.
+_VOCAB_ROWS = 4096
+
 
 def load_streamed_model(folder):
     """Materialize one weight-bearing module at a time. Intended for sequential replay."""
@@ -52,11 +56,50 @@ def load_streamed_model(folder):
                     raise ValueError(f"Incorrect shape for {key}")
                 if info.get_dtype() not in ("BF16", "F16", "F32"):
                     raise ValueError(f"Unsupported checkpoint dtype for {key}")
-        _attach(module, params, names, index, module is model.get_output_embeddings())
+        if (module is model.get_input_embeddings() and isinstance(module, torch.nn.Embedding)
+                and module.max_norm is None and set(names) == {"weight"}):
+            key = names["weight"]
+            module.forward = _lookup(index[key], key)
+        elif (module is model.get_output_embeddings() and isinstance(module, torch.nn.Linear)
+              and set(names) == {"weight"}):
+            key = names["weight"]
+            module.forward = _project(index[key], key)
+        else:
+            _attach(module, params, names, index, module is model.get_output_embeddings())
     if set(index) != expected:
         raise ValueError(f"Unexpected checkpoint parameters: {sorted(set(index) - expected)[:3]}")
     model._sftdiff_streamed = True
     return model.eval()
+
+
+def _lookup(path, key):
+    """Gather only the input rows from the mapped file before casting to FP32."""
+    import torch
+    from safetensors import safe_open
+
+    def forward(input):
+        with safe_open(path, framework="pt", device="cpu") as data:
+            return torch.nn.functional.embedding(input, data.get_tensor(key)).float()
+
+    return forward
+
+
+def _project(path, key):
+    """Compute every output logit, copying a bounded range of weight rows at a time."""
+    import torch
+    from safetensors import safe_open
+
+    def forward(input):
+        with safe_open(path, framework="pt", device="cpu") as data, torch.no_grad():
+            matrix = data.get_slice(key)
+            vocab = matrix.get_shape()[0]
+            logits = input.new_empty((*input.shape[:-1], vocab))
+            for start in range(0, vocab, _VOCAB_ROWS):
+                stop = min(vocab, start + _VOCAB_ROWS)
+                logits[..., start:stop] = torch.nn.functional.linear(input, matrix[start:stop].float())
+        return logits.requires_grad_(torch.is_grad_enabled())
+
+    return forward
 
 
 def _attach(module, placeholders, names, index, output_head):

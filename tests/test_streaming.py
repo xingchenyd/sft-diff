@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import torch
@@ -34,6 +35,27 @@ class StreamTest(unittest.TestCase):
                     self.assertTrue(all(p.is_meta for p in streamed.parameters()))
                 with self.assertRaisesRegex(ValueError, "logits gradients only"):
                     measure(self.inputs, streamed, {"measure_parameter_gradients": True})
+
+    @patch("sftdiff.streaming._VOCAB_ROWS", 7)
+    def test_chunked_vocab_includes_tail_and_repeated_indices(self):
+        for family, tied in [(Qwen3Config, False), (LlamaConfig, True)]:
+            with self.subTest(family=family), tempfile.TemporaryDirectory() as tmp:
+                self.checkpoint(tmp, family, tied)
+                model = load_streamed_model(tmp)
+                resident = load_model(tmp, local_files_only=True)
+                ids = torch.tensor([[31, 0, 31, 6], [7, 8, 9, 11]])
+                with torch.no_grad():
+                    actual = model(input_ids=ids).logits
+                    reference = resident(input_ids=ids).logits
+                    torch.testing.assert_close(actual, reference, rtol=2e-5, atol=1e-6)
+                    self.assertFalse(actual.requires_grad)
+                streamed = model(input_ids=ids, labels=ids)
+                expected = resident(input_ids=ids, labels=ids)
+                torch.testing.assert_close(streamed.loss, expected.loss)
+                grad, = torch.autograd.grad(streamed.loss, streamed.logits)
+                target, = torch.autograd.grad(expected.loss, expected.logits)
+                torch.testing.assert_close(grad, target, rtol=2e-5, atol=1e-7)
+                self.assertTrue(all(p.is_meta for p in model.parameters()))
 
     def test_partial_checkpoint_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

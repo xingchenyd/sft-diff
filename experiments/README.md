@@ -4,7 +4,7 @@ The case tests a historical change to supervised fine-tuning. The public convers
 
 ## Current experiments
 
-* [Qwen3-4B full checkpoint and 8B/32B preflight](../docs/SCALE.md) uses a pinned tool-call fixture and records each effective coefficient.
+* [Qwen3-4B and 8B full checkpoints and 32B preflight](../docs/SCALE.md) uses a pinned tool-call fixture and records each effective coefficient.
 * [Trainer gradients and one SGD update](../docs/TRAINER_CHECK.md) validates three denominator choices on seeded, synthetic inputs.
 * [Multi-turn tool-call supervision](../docs/MULTI_TURN_TOOLCALL_AUDIT.md) preserves the original 0.6B and SmolLM2 measurements.
 
